@@ -40,8 +40,8 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://asha:asha@db:5432/asha}
-      STT_URL: ${STT_URL:-http://stt:9000}
+      DATABASE_URL: postgresql://asha:asha@db:5432/asha
+      STT_URL: http://stt:9000
       NEXT_PUBLIC_STT_WS_URL: ${NEXT_PUBLIC_STT_WS_URL:-ws://localhost:9000/ws}
       MAX_AUDIO_MB: ${MAX_AUDIO_MB:-10}
       MAX_AUDIO_SECONDS: ${MAX_AUDIO_SECONDS:-60}

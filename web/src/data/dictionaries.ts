@@ -49,6 +49,10 @@ export const VISIT_TYPE_KEYWORDS: Record<VisitType, readonly string[]> = {
     'लसीकरण',
     'टीका',
     'टीकाकरण',
+    'वेक्सिन',
+    'वैक्सीन',
+    'वॅक्सिन',
+    'वॅक्सीन',
   ],
 };
 

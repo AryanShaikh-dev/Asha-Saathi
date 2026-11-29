@@ -47,7 +47,7 @@ export function extractAgeInMonths(input: string): AgeExtractionResult {
   const withDigits = replaceNumberWords(normalized);
 
   const monthMatch = withDigits.match(
-    /(\d+)\s*(?:mahine|mahina|mahinyacha|mahinyachi|months?|महिने|महीने|महीना)/i
+    /(\d+)\s*(?:mahine|mahina|mahinyacha|mahinyachi|mahinyanch|months?|महिने|महीने|महीना|महिन्यांचं|महिन्यांचा|महिन्याची|महिन्याचे|मैंनेच़|मैंनेच|मैंने|मैने)/i
   );
   if (monthMatch?.[1]) {
     const val = Number.parseInt(monthMatch[1], 10);
@@ -150,6 +150,21 @@ export function normalizeNextVisitDate(input: string, referenceDate: Date): stri
 
   if (hasToday) {
     return formatIsoDateUtc(referenceDate);
+  }
+
+  if (
+    /(?:next\s+month|agle\s+mahine|pudhchya\s+mahinyat|पुढच्या\s+महिन्यात|पूड़चा\s+मैंनेच|अगले\s+महीने)/i.test(
+      normalized
+    )
+  ) {
+    const nextMonth = new Date(
+      Date.UTC(
+        referenceDate.getUTCFullYear(),
+        referenceDate.getUTCMonth() + 1,
+        referenceDate.getUTCDate()
+      )
+    );
+    return formatIsoDateUtc(nextMonth);
   }
 
   return null;

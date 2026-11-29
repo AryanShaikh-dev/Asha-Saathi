@@ -131,4 +131,14 @@ describe('extractFields (UT-EXT-01 to UT-EXT-13)', () => {
     const second = extractFields(input, { referenceDate: REF_DATE });
     expect(first).toEqual(second);
   });
+
+  it('extracts fields from Whisper Marathi phonetic output (Pushpa tai vaccine 4 months next month)', () => {
+    const res = extractFields('पूष्पताई वेक्सिन चार मैंनेच़ बार पूड़चा मैंनेच तपास्नी', {
+      referenceDate: REF_DATE,
+    });
+    expect(res.beneficiaryName).toBe('पूष्प');
+    expect(res.visitType).toBe('vaccination_followup');
+    expect(res.childAgeMonths).toBe(4);
+    expect(res.nextVisitDate).toBe('2026-04-02');
+  });
 });
