@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VisitType {
+  pregnancy_checkup
+  newborn_visit
+  vaccination_followup
+}
+
+enum RecordLanguage {
+  mr
+  hi
+  en
+  mixed
+}
+
+enum RecordSource {
+  voice
+  tap
+  demo
+}
+
+model VisitRecord {
+  id              String         @id @default(uuid()) @db.Uuid
+  clientId        String         @unique @db.Uuid
+  createdAt       DateTime       @default(now()) @db.Timestamptz(6)
+  beneficiaryName String
+  visitType       VisitType
+  childAgeMonths  Int?
+  topic           String?
+  vaccineDue      String?
+  nextVisitDate   DateTime       @db.Date
+  dangerSigns     String[]       @default([])
+  referralFlag    Boolean        @default(false)
+  language        RecordLanguage @default(mr)
+  source          RecordSource   @default(voice)
+  confidence      Json           @default("{}")
+
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("visit_records")
+}

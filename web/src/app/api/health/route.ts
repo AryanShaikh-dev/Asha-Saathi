@@ -1,5 +1,4 @@
-import { NextResponse } from 'next/server';
+import { createHealthGetHandler } from '@/lib/healthHandler';
 
-export async function GET(): Promise<NextResponse> {
-  return NextResponse.json({ status: 'ok', service: 'web' }, { status: 200 });
-}
+export const dynamic = 'force-dynamic';
+export const GET = createHealthGetHandler();
