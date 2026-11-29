@@ -131,16 +131,25 @@ export function normalizeNextVisitDate(input: string, referenceDate: Date): stri
   }
 
   const tokens = normalized.toLowerCase().split(/\s+/);
+  let hasToday = false;
   for (const rawTok of tokens) {
     const tok = rawTok.replace(/^[.,!?;:()]+|[.,!?;:()]+$/g, '');
-    if (tok in RELATIVE_DAY_OFFSETS) {
-      const offset = RELATIVE_DAY_OFFSETS[tok]!;
-      return formatIsoDateUtc(addDaysUtc(referenceDate, offset));
-    }
     if (tok in WEEKDAYS) {
       const weekday = WEEKDAYS[tok]!;
       return nextWeekdayDate(weekday, referenceDate);
     }
+    if (tok in RELATIVE_DAY_OFFSETS) {
+      const offset = RELATIVE_DAY_OFFSETS[tok]!;
+      if (offset === 0) {
+        hasToday = true;
+      } else {
+        return formatIsoDateUtc(addDaysUtc(referenceDate, offset));
+      }
+    }
+  }
+
+  if (hasToday) {
+    return formatIsoDateUtc(referenceDate);
   }
 
   return null;
