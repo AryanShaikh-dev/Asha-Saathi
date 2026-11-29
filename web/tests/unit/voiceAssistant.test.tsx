@@ -126,4 +126,26 @@ describe('VoiceAssistant UI (T1.10)', () => {
 
     await waitFor(() => expect(mockSpeak).toHaveBeenCalledWith('जतन केले.', 'mr'));
   });
+
+  it('completes Demo mode for normal, mixed, and noisy utterances without calling /api/stt', async () => {
+    render(<VoiceAssistant />);
+
+    const demoToggle = screen.getByRole('button', { name: /डेमो मोड/i });
+    fireEvent.click(demoToggle);
+
+    const sampleNames = [/सामान्य मराठी/i, /मिश्र भाषा/i, /अस्पष्ट आवाज/i];
+    for (const pattern of sampleNames) {
+      const sampleBtn = screen.getByRole('button', { name: pattern });
+      fireEvent.click(sampleBtn);
+
+      await waitFor(() => expect(screen.getByRole('button', { name: /होय/i })).toBeInTheDocument());
+      fireEvent.click(screen.getByRole('button', { name: /होय/i }));
+      await waitFor(() => expect(mockSpeak).toHaveBeenCalledWith('जतन केले.', 'mr'));
+    }
+
+    const sttCalls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (c) => c[0] === '/api/stt'
+    );
+    expect(sttCalls).toHaveLength(0);
+  });
 });

@@ -5,6 +5,7 @@ import { MicButton } from '@/components/MicButton';
 import { ReadBackCard } from '@/components/ReadBackCard';
 import { RecordList } from '@/components/RecordList';
 import { TranscriptView } from '@/components/TranscriptView';
+import { DEMO_UTTERANCES, DemoUtterance } from '@/data/demoUtterances';
 import { ExtractedDraft } from '@/lib/extract';
 import { parseBasicIntent } from '@/lib/intent';
 import { buildReadBack, formatPrompt, PromptKey, PromptLanguage } from '@/lib/prompts';
@@ -29,6 +30,8 @@ export function VoiceAssistant() {
   const [transcript, setTranscript] = useState<string>('');
   const [detectedLanguage, setDetectedLanguage] = useState<string>('mr');
   const [draft, setDraft] = useState<ExtractedDraft | null>(null);
+  const [draftSource, setDraftSource] = useState<'voice' | 'tap' | 'demo'>('voice');
+  const [demoMode, setDemoMode] = useState<boolean>(false);
   const [records, setRecords] = useState<VisitRecordDto[]>([]);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -66,7 +69,7 @@ export function VoiceAssistant() {
   }, [loadRecords]);
 
   const saveDraft = useCallback(
-    async (currentDraft: ExtractedDraft, source: 'voice' | 'tap') => {
+    async (currentDraft: ExtractedDraft, source: 'voice' | 'tap' | 'demo') => {
       if (!currentDraft.beneficiaryName || !currentDraft.visitType || !currentDraft.nextVisitDate) {
         await announceKey('retrySpeech');
         setStep('confirming');
@@ -126,6 +129,44 @@ export function VoiceAssistant() {
     await announceKey('cancelled');
   }, [announceKey]);
 
+  const extractAndConfirm = useCallback(
+    async (sttText: string, source: 'voice' | 'demo') => {
+      try {
+        const extRes = await fetch('/api/extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transcript: sttText }),
+        });
+        if (!extRes.ok) {
+          await announceKey('retrySpeech');
+          setStep('idle');
+          return;
+        }
+        const extracted = (await extRes.json()) as ExtractedDraft;
+        setDraft(extracted);
+        setDraftSource(source);
+        const readBack = buildReadBack(extracted, lang);
+        setStep('confirming');
+        await announce(readBack);
+      } catch {
+        await announceKey('retrySpeech');
+        setStep('idle');
+      }
+    },
+    [announce, announceKey, lang]
+  );
+
+  const handleDemoUtterance = useCallback(
+    async (sample: DemoUtterance) => {
+      setErrorText(null);
+      setStep('processing');
+      setTranscript(sample.transcript);
+      setDetectedLanguage(sample.language);
+      await extractAndConfirm(sample.transcript, 'demo');
+    },
+    [extractAndConfirm]
+  );
+
   const processRecordedAudio = useCallback(
     async (audio: RecordedAudio, currentStep: AssistantStep) => {
       setStep('processing');
@@ -178,28 +219,9 @@ export function VoiceAssistant() {
         return;
       }
 
-      try {
-        const extRes = await fetch('/api/extract', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ transcript: sttText }),
-        });
-        if (!extRes.ok) {
-          await announceKey('retrySpeech');
-          setStep('idle');
-          return;
-        }
-        const extracted = (await extRes.json()) as ExtractedDraft;
-        setDraft(extracted);
-        const readBack = buildReadBack(extracted, lang);
-        setStep('confirming');
-        await announce(readBack);
-      } catch {
-        await announceKey('retrySpeech');
-        setStep('idle');
-      }
+      await extractAndConfirm(sttText, 'voice');
     },
-    [announce, announceKey, draft, handleCancel, lang, saveDraft]
+    [announce, announceKey, draft, extractAndConfirm, handleCancel, lang, saveDraft]
   );
 
   const recorder = useRecorder({
@@ -247,11 +269,39 @@ export function VoiceAssistant() {
         {formatPrompt('ui.syntheticBanner', lang)}
       </div>
 
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold text-slate-900">
           {formatPrompt('ui.appTitle', lang)}
         </h1>
+        <button
+          type="button"
+          onClick={() => setDemoMode((prev) => !prev)}
+          aria-pressed={demoMode}
+          className={`min-h-[56px] rounded-xl border px-4 py-2 text-base font-bold transition focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+            demoMode
+              ? 'border-emerald-700 bg-emerald-700 text-white'
+              : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+          }`}
+        >
+          {formatPrompt('ui.demoToggle', lang)}
+        </button>
       </header>
+
+      {demoMode && (
+        <section className="flex flex-wrap gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          {DEMO_UTTERANCES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              disabled={step === 'processing'}
+              onClick={() => void handleDemoUtterance(sample)}
+              className="min-h-[56px] flex-1 rounded-xl border border-emerald-300 bg-white px-4 py-3 text-base font-semibold text-emerald-900 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+            >
+              {formatPrompt(sample.labelKey, lang)}
+            </button>
+          ))}
+        </section>
+      )}
 
       <TranscriptView
         promptText={step === 'processing' ? formatPrompt('ui.processing', lang) : promptText}
@@ -285,7 +335,7 @@ export function VoiceAssistant() {
           lang={lang}
           showConfirmButtons={step === 'confirming'}
           disabled={step !== 'confirming'}
-          onConfirmYes={() => void saveDraft(draft, 'tap')}
+          onConfirmYes={() => void saveDraft(draft, draftSource === 'demo' ? 'demo' : 'tap')}
           onConfirmNo={() => void handleCancel()}
         />
       )}

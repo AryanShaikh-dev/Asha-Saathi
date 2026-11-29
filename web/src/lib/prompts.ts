@@ -228,6 +228,26 @@ export const PROMPTS = {
     hi: 'खतरे का लक्षण - रेफर करें',
     en: 'Danger Sign - Refer',
   },
+  'ui.demoToggle': {
+    mr: 'डेमो मोड (माइक शिवाय)',
+    hi: 'डेमो मोड (बिना माइक)',
+    en: 'Demo Mode (No Mic)',
+  },
+  'ui.demoNormal': {
+    mr: 'सामान्य मराठी नमुना',
+    hi: 'सामान्य मराठी नमूना',
+    en: 'Normal Marathi Sample',
+  },
+  'ui.demoMixed': {
+    mr: 'मिश्र भाषा नमुना',
+    hi: 'मिश्रित भाषा नमूना',
+    en: 'Mixed Language Sample',
+  },
+  'ui.demoNoisy': {
+    mr: 'अस्पष्ट आवाज नमुना',
+    hi: 'शोर वाला नमूना',
+    en: 'Noisy Speech Sample',
+  },
 } as const;
 
 export type PromptKey = keyof typeof PROMPTS;
