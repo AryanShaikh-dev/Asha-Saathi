@@ -133,6 +133,101 @@ export const PROMPTS = {
     hi: 'रिकॉर्ड सेव नहीं हो सका। कृपया फिर से कोशिश करें।',
     en: 'Could not save record. Please try again.',
   },
+  'ui.appTitle': {
+    mr: 'आशा साथी',
+    hi: 'आशा साथी',
+    en: 'Asha Saathi',
+  },
+  'ui.syntheticBanner': {
+    mr: 'फक्त चाचणीसाठी काल्पनिक माहिती वापरा. खरी रुग्ण माहिती वापरू नका.',
+    hi: 'केवल परीक्षण के लिए काल्पनिक डेटा उपयोग करें। असली मरीज डेटा न डालें।',
+    en: 'Synthetic test data only. Do not enter real patient information.',
+  },
+  'ui.micStart': {
+    mr: 'बोला (माइक)',
+    hi: 'बोलें (माइक)',
+    en: 'Speak (Mic)',
+  },
+  'ui.micStop': {
+    mr: 'थांबवा',
+    hi: 'रोकें',
+    en: 'Stop',
+  },
+  'ui.replay': {
+    mr: 'पुन्हा ऐका',
+    hi: 'फिर से सुनें',
+    en: 'Replay',
+  },
+  'ui.yes': {
+    mr: 'होय (जतन करा)',
+    hi: 'हाँ (सेव करें)',
+    en: 'Yes (Save)',
+  },
+  'ui.no': {
+    mr: 'नाही (रद्द करा)',
+    hi: 'नहीं (रद्द करें)',
+    en: 'No (Cancel)',
+  },
+  'ui.transcriptLabel': {
+    mr: 'तुम्ही म्हणालात',
+    hi: 'आपने कहा',
+    en: 'You said',
+  },
+  'ui.processing': {
+    mr: 'प्रक्रिया सुरू आहे...',
+    hi: 'प्रोसेस हो रहा है...',
+    en: 'Processing...',
+  },
+  'ui.extractedTitle': {
+    mr: 'नोंद तपशील',
+    hi: 'विजिट विवरण',
+    en: 'Visit Details',
+  },
+  'ui.savedTitle': {
+    mr: 'जतन केलेल्या भेटी',
+    hi: 'सेव की गई विजिट',
+    en: 'Saved Visits',
+  },
+  'ui.noSavedRecords': {
+    mr: 'अद्याप कोणतीही नोंद नाही.',
+    hi: 'अभी कोई रिकॉर्ड नहीं है।',
+    en: 'No saved visits yet.',
+  },
+  'ui.fieldName': {
+    mr: 'नाव',
+    hi: 'नाम',
+    en: 'Name',
+  },
+  'ui.fieldVisitType': {
+    mr: 'भेट प्रकार',
+    hi: 'विजिट प्रकार',
+    en: 'Visit Type',
+  },
+  'ui.fieldAge': {
+    mr: 'बाळाचे वय',
+    hi: 'बच्चे की उम्र',
+    en: 'Child Age',
+  },
+  'ui.fieldTopic': {
+    mr: 'विषय',
+    hi: 'विषय',
+    en: 'Topic',
+  },
+  'ui.fieldVaccine': {
+    mr: 'देय लस',
+    hi: 'बाकी टीका',
+    en: 'Vaccine Due',
+  },
+  'ui.fieldNextVisit': {
+    mr: 'पुढची भेट',
+    hi: 'अगली विजिट',
+    en: 'Next Visit',
+  },
+  'ui.referralBadge': {
+    mr: 'धोक्याचे लक्षण - पाठवा',
+    hi: 'खतरे का लक्षण - रेफर करें',
+    en: 'Danger Sign - Refer',
+  },
 } as const;
 
 export type PromptKey = keyof typeof PROMPTS;
