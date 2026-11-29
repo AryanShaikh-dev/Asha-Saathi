@@ -1,0 +1,183 @@
+export type PromptLanguage = 'mr' | 'hi' | 'en';
+
+export type PromptParams = Record<string, string | number | null | undefined>;
+
+export const PROMPTS = {
+  greeting: {
+    mr: 'नमस्कार! आजची भेट सांगा.',
+    hi: 'नमस्ते! आज की विजिट बताइए।',
+    en: "Hello! Tell me about today's visit.",
+  },
+  askName: {
+    mr: 'लाभार्थीचे नाव काय आहे?',
+    hi: 'लाभार्थी का नाम क्या है?',
+    en: "What is the beneficiary's name?",
+  },
+  askVisitType: {
+    mr: 'ही भेट कशासाठी आहे?',
+    hi: 'यह विजिट किस बारे में है?',
+    en: 'What is this visit type?',
+  },
+  askNextVisitDate: {
+    mr: 'पुढची भेट कधी आहे?',
+    hi: 'अगली विजिट कब है?',
+    en: 'When is the next visit?',
+  },
+  askVaccineDue: {
+    mr: 'कोणती लस देय आहे?',
+    hi: 'कौन सा टीका बाकी है?',
+    en: 'Which vaccine is due?',
+  },
+  confirmQuestion: {
+    mr: 'बरोबर आहे का?',
+    hi: 'क्या यह सही है?',
+    en: 'Is this correct?',
+  },
+  saved: {
+    mr: 'जतन केले.',
+    hi: 'सेव हो गया।',
+    en: 'Saved.',
+  },
+  cancelled: {
+    mr: 'रद्द केले.',
+    hi: 'रद्द किया गया।',
+    en: 'Cancelled.',
+  },
+  retrySpeech: {
+    mr: 'आवाज स्पष्ट आला नाही. कृपया पुन्हा सांगा.',
+    hi: 'आवाज़ साफ नहीं आई। कृपया फिर से बताइए।',
+    en: 'Speech was not clear. Please say that again.',
+  },
+  noSpeechReprompt: {
+    mr: 'आवाज ऐकू आला नाही. कृपया पुन्हा बोला.',
+    hi: 'आवाज़ सुनाई नहीं दी। कृपया फिर से बोलिए।',
+    en: 'No speech detected. Please speak again.',
+  },
+  referralWarning: {
+    mr: 'धोक्याचे लक्षण आढळले. कृपया ANM किंवा PHC कडे पाठवा.',
+    hi: 'खतरे का लक्षण मिला है। कृपया ANM या PHC को रेफर करें।',
+    en: 'Danger sign detected. Please refer to ANM or PHC.',
+  },
+  confirmName: {
+    mr: 'तुम्ही {name} म्हणालात का?',
+    hi: 'क्या आपने {name} कहा?',
+    en: 'Did you say {name}?',
+  },
+  readBackAge: {
+    mr: 'बाळ {age} महिने',
+    hi: 'बच्चा {age} महीने',
+    en: 'child {age} months',
+  },
+  readBackVaccine: {
+    mr: '{vaccine} देय',
+    hi: '{vaccine} बाकी',
+    en: '{vaccine} due',
+  },
+  readBackNextVisit: {
+    mr: 'पुढची भेट {date}',
+    hi: 'अगली विजिट {date}',
+    en: 'next visit {date}',
+  },
+  visitType_pregnancy_checkup: {
+    mr: 'गरोदर तपासणी',
+    hi: 'गर्भवती जांच',
+    en: 'pregnancy checkup',
+  },
+  visitType_newborn_visit: {
+    mr: 'नवजात शिशु भेट',
+    hi: 'नवजात शिशु विजिट',
+    en: 'newborn visit',
+  },
+  visitType_vaccination_followup: {
+    mr: 'लसीकरण',
+    hi: 'टीकाकरण',
+    en: 'vaccination followup',
+  },
+  'error.sttUnavailable': {
+    mr: 'आवाज सेवा उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा किंवा बटणे वापरा.',
+    hi: 'वॉइस सेवा उपलब्ध नहीं है। कृपया फिर से कोशिश करें या बटन चुनें।',
+    en: 'Speech service is unavailable. Please retry or use tap buttons.',
+  },
+  'error.audioTooLarge': {
+    mr: 'रेकॉर्डिंग खूप मोठी आहे. कृपया छोटे बोला.',
+    hi: 'रिकॉर्डिंग बहुत बड़ी है। कृपया छोटा बोलें।',
+    en: 'Recording is too large. Please keep it shorter.',
+  },
+  'error.badAudio': {
+    mr: 'आवाज फाइल वाचता आली नाही. कृपया पुन्हा बोला.',
+    hi: 'ऑडियो फाइल पढ़ी नहीं जा सकी। कृपया फिर से बोलें।',
+    en: 'Could not read audio. Please speak again.',
+  },
+  'error.audioTooLong': {
+    mr: 'रेकॉर्डिंग ६० सेकंदांपेक्षा मोठी आहे. कृपया छोटे बोला.',
+    hi: 'रिकॉर्डिंग 60 सेकंड से लंबी है। कृपया छोटा बोलें।',
+    en: 'Recording exceeds 60 seconds. Please keep it shorter.',
+  },
+  'error.micPermissionDenied': {
+    mr: 'मायक्रोफोनची परवानगी नाही. ब्राउझर सेटिंगमध्ये परवानगी द्या किंवा डेमो मोड वापरा.',
+    hi: 'माइक्रोफोन की अनुमति नहीं है। ब्राउज़र सेटिंग में अनुमति दें या डेमो मोड चुनें।',
+    en: 'Microphone permission denied. Allow mic in browser settings or use Demo mode.',
+  },
+  'error.micUnsupported': {
+    mr: 'हा ब्राउझर रेकॉर्डिंगला सपोर्ट करत नाही. कृपया डेमो मोड किंवा बटणे वापरा.',
+    hi: 'यह ब्राउज़र रिकॉर्डिंग को सपोर्ट नहीं करता। कृपया डेमो मोड या बटन चुनें।',
+    en: 'This browser does not support recording. Please use Demo mode or tap buttons.',
+  },
+  'error.recordingFailed': {
+    mr: 'रेकॉर्डिंग अयशस्वी झाले. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'रिकॉर्डिंग विफल हुई। कृपया फिर से कोशिश करें।',
+    en: 'Recording failed. Please try again.',
+  },
+  'error.saveFailed': {
+    mr: 'नोंद जतन करता आली नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'रिकॉर्ड सेव नहीं हो सका। कृपया फिर से कोशिश करें।',
+    en: 'Could not save record. Please try again.',
+  },
+} as const;
+
+export type PromptKey = keyof typeof PROMPTS;
+
+export function formatPrompt(
+  key: PromptKey,
+  lang: PromptLanguage,
+  params: PromptParams = {}
+): string {
+  const template: string = PROMPTS[key][lang];
+  return template.replace(/\{(\w+)\}/g, (_match, name: string) => {
+    const val = params[name];
+    return val !== undefined && val !== null ? String(val) : '';
+  });
+}
+
+export interface ReadBackRecordInput {
+  beneficiaryName?: string | null;
+  visitType?: 'pregnancy_checkup' | 'newborn_visit' | 'vaccination_followup' | null;
+  childAgeMonths?: number | null;
+  vaccineDue?: string | null;
+  nextVisitDate?: string | null;
+}
+
+export function buildReadBack(record: ReadBackRecordInput, lang: PromptLanguage): string {
+  const parts: string[] = [];
+
+  if (record.beneficiaryName) {
+    parts.push(record.beneficiaryName);
+  }
+  if (record.visitType) {
+    const visitKey = `visitType_${record.visitType}` as PromptKey;
+    parts.push(formatPrompt(visitKey, lang));
+  }
+  if (record.childAgeMonths !== null && record.childAgeMonths !== undefined) {
+    parts.push(formatPrompt('readBackAge', lang, { age: record.childAgeMonths }));
+  }
+  if (record.vaccineDue) {
+    parts.push(formatPrompt('readBackVaccine', lang, { vaccine: record.vaccineDue }));
+  }
+  if (record.nextVisitDate) {
+    parts.push(formatPrompt('readBackNextVisit', lang, { date: record.nextVisitDate }));
+  }
+
+  const summary = parts.join(', ');
+  const question = formatPrompt('confirmQuestion', lang);
+  return summary ? `${summary}. ${question}` : question;
+}
