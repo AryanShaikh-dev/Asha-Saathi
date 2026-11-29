@@ -28,6 +28,11 @@ export const PROMPTS = {
     hi: 'कौन सा टीका बाकी है?',
     en: 'Which vaccine is due?',
   },
+  askWhichField: {
+    mr: 'कोणती माहिती बदलायची आहे?',
+    hi: 'कौन सी जानकारी बदलनी है?',
+    en: 'Which field would you like to change?',
+  },
   confirmQuestion: {
     mr: 'बरोबर आहे का?',
     hi: 'क्या यह सही है?',
