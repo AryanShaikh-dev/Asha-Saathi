@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import { POST as extractPost } from '@/app/api/extract/route';
+import { createExtractPostHandler } from '@/lib/extractHandler';
 import { createHealthGetHandler } from '@/lib/healthHandler';
 
 describe('/api/extract and /api/health integration (IT-API-04, IT-API-15)', () => {
@@ -72,5 +73,98 @@ describe('/api/extract and /api/health integration (IT-API-04, IT-API-15)', () =
       stt: 'down',
       llm: 'down',
     });
+  });
+
+  it('IT-API-05: merges valid LLM JSON without overwriting rule value present in transcript', async () => {
+    const mockFetch: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          response: JSON.stringify({
+            beneficiaryName: 'WrongName',
+            visitType: 'vaccination_followup',
+            childAgeMonths: 3,
+            topic: 'vaccination',
+            vaccineDue: 'Pentavalent',
+            nextVisitDate: '2026-03-03',
+            dangerSigns: [],
+          }),
+        }),
+        { status: 200 }
+      );
+
+    const handler = createExtractPostHandler({
+      llmEnabled: true,
+      ollamaUrl: 'http://ollama:11434',
+      fetchFn: mockFetch,
+    });
+    const req = new NextRequest('http://localhost:3000/api/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript: 'Aaj Savita tai ke ghar gayi. Agli visit Tuesday ko.',
+        referenceDate: '2026-03-02T00:00:00.000Z',
+      }),
+    });
+
+    const res = await handler(req);
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.source).toBe('llm');
+    expect(body.beneficiaryName).toBe('Savita');
+    expect(body.vaccineDue).toBe('Pentavalent');
+    expect(body.warnings).toContain('llm_disagreement');
+  });
+
+  it('IT-API-06: falls back to rules with llm_invalid when LLM returns invalid JSON', async () => {
+    const mockFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ response: 'not valid json' }), { status: 200 });
+
+    const handler = createExtractPostHandler({
+      llmEnabled: true,
+      fetchFn: mockFetch,
+    });
+    const req = new NextRequest('http://localhost:3000/api/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript: 'Savita tai, Tuesday',
+        referenceDate: '2026-03-02T00:00:00.000Z',
+      }),
+    });
+
+    const res = await handler(req);
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.source).toBe('rules');
+    expect(body.warnings).toContain('llm_invalid');
+  });
+
+  it('IT-API-07: falls back to rules with llm_timeout when LLM exceeds timeout', async () => {
+    const slowFetch: typeof fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+        });
+      });
+
+    const handler = createExtractPostHandler({
+      llmEnabled: true,
+      timeoutMs: 50,
+      fetchFn: slowFetch,
+    });
+    const req = new NextRequest('http://localhost:3000/api/extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript: 'Savita tai, Tuesday',
+        referenceDate: '2026-03-02T00:00:00.000Z',
+      }),
+    });
+
+    const res = await handler(req);
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.source).toBe('rules');
+    expect(body.warnings).toContain('llm_timeout');
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseLlmJsonOutput } from '@/lib/llmExtract';
 import { CreateVisitRecordSchema } from '@/lib/validation';
 
 const VALID_BASE = {
@@ -65,5 +66,23 @@ describe('validation (UT-VALID-01 to UT-VALID-03)', () => {
     if (!badDanger.success) {
       expect(badDanger.error.flatten().fieldErrors.dangerSigns).toBeDefined();
     }
+  });
+
+  it('UT-VALID-04: validates LLM JSON output, extracts fenced JSON, rejects prose and wrong types', () => {
+    const validObj = {
+      beneficiaryName: 'Savita',
+      visitType: 'vaccination_followup',
+      childAgeMonths: 3,
+      topic: 'vaccination',
+      vaccineDue: 'Pentavalent',
+      nextVisitDate: '2026-03-03',
+      dangerSigns: [],
+    };
+    const validJson = JSON.stringify(validObj);
+
+    expect(parseLlmJsonOutput(validJson)).toEqual(validObj);
+    expect(parseLlmJsonOutput(`\`\`\`json\n${validJson}\n\`\`\``)).toEqual(validObj);
+    expect(parseLlmJsonOutput(`Here is the JSON: ${validJson}`)).toBeNull();
+    expect(parseLlmJsonOutput(JSON.stringify({ ...validObj, childAgeMonths: 'three' }))).toBeNull();
   });
 });
