@@ -5,7 +5,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from app.engine import (
@@ -196,7 +196,82 @@ def create_app(engine: Optional[SpeechEngine] = None) -> FastAPI:
             await file.close()
             shutil.rmtree(request_dir, ignore_errors=True)
 
+    @application.websocket("/ws")
+    async def websocket_transcribe(websocket: WebSocket) -> None:
+        await websocket.accept()
+        cfg = get_settings()
+        base_temp_dir = str(cfg["temp_dir"])
+        os.makedirs(base_temp_dir, exist_ok=True)
+        request_dir = os.path.join(base_temp_dir, uuid.uuid4().hex)
+        os.makedirs(request_dir, exist_ok=True)
+        wav_path = os.path.join(request_dir, "stream.wav")
+        pcm_buffer = bytearray()
+        lang_hint: Optional[str] = None
+
+        try:
+            while True:
+                msg = await websocket.receive()
+                if msg.get("type") == "websocket.disconnect":
+                    break
+                if "bytes" in msg and msg["bytes"] is not None:
+                    pcm_buffer.extend(msg["bytes"])
+                    if len(pcm_buffer) >= 32000:
+                        _write_pcm16_wav(wav_path, bytes(pcm_buffer))
+                        eng: SpeechEngine = application.state.engine
+                        if eng.is_loaded:
+                            res = eng.transcribe(
+                                wav_path,
+                                language_hint=lang_hint,
+                                duration_seconds=len(pcm_buffer) / 32000.0,
+                            )
+                            await websocket.send_json(
+                                {"type": "partial", "text": res["text"]}
+                            )
+                elif "text" in msg and msg["text"] is not None:
+                    text_msg = msg["text"].strip()
+                    if text_msg.startswith("lang:"):
+                        hint = text_msg.split(":", 1)[1].strip().lower()
+                        if hint in SUPPORTED_LANGUAGES:
+                            lang_hint = hint
+                    elif text_msg == "end":
+                        break
+
+            if len(pcm_buffer) > 0:
+                _write_pcm16_wav(wav_path, bytes(pcm_buffer))
+                eng = application.state.engine
+                res = eng.transcribe(
+                    wav_path,
+                    language_hint=lang_hint,
+                    duration_seconds=len(pcm_buffer) / 32000.0,
+                )
+                await websocket.send_json({"type": "final", **res})
+            else:
+                await websocket.send_json(
+                    {
+                        "type": "final",
+                        "text": "",
+                        "language": lang_hint or "mr",
+                        "confidence": 0.0,
+                        "durationMs": 0,
+                        "segments": [],
+                    }
+                )
+        except WebSocketDisconnect:
+            pass
+        finally:
+            shutil.rmtree(request_dir, ignore_errors=True)
+
     return application
+
+
+def _write_pcm16_wav(wav_path: str, pcm_bytes: bytes) -> None:
+    import wave
+
+    with wave.open(wav_path, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(pcm_bytes)
 
 
 app = create_app()

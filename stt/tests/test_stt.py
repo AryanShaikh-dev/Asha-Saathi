@@ -262,3 +262,41 @@ def test_ffmpeg_and_duration_errors(tmp_path: Any) -> None:
         convert_to_wav_16k_mono(str(bad_in), str(tmp_path / "out.wav"))
     with pytest.raises(BadAudioError):
         get_wav_duration_seconds(str(bad_in))
+
+
+def test_pt10_websocket_streaming_partials_and_final(temp_dir: str) -> None:
+    pcm_chunk = b"\x00\x00" * 16000  # 1 second of 16 kHz mono PCM16
+    with build_client() as client:
+        with client.websocket_connect("/ws") as ws:
+            ws.send_text("lang:mr")
+            ws.send_bytes(pcm_chunk)
+            partial = ws.receive_json()
+            assert partial["type"] == "partial"
+            assert len(partial["text"]) > 0
+
+            ws.send_text("end")
+            final = ws.receive_json()
+            assert final["type"] == "final"
+            assert final["language"] == "mr"
+            assert final["durationMs"] >= 1000
+    assert os.listdir(temp_dir) == []
+
+
+def test_pt11_concurrent_requests_do_not_mix(temp_dir: str) -> None:
+    import concurrent.futures
+
+    wav = make_wav_bytes(duration_s=0.5)
+    with build_client() as client:
+        def call(lang: str) -> tuple[str, str]:
+            r = client.post(
+                "/transcribe",
+                files={"file": (f"{lang}.wav", wav, "audio/wav")},
+                data={"language": lang},
+            )
+            assert r.status_code == 200
+            return lang, r.json()["language"]
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(call, ["hi", "mr", "hi"]))
+        assert results == [("hi", "hi"), ("mr", "mr"), ("hi", "hi")]
+    assert os.listdir(temp_dir) == []
