@@ -277,6 +277,21 @@ export interface ReadBackRecordInput {
   nextVisitDate?: string | null;
 }
 
+const WEEKDAY_NAMES: Record<PromptLanguage, readonly string[]> = {
+  mr: ['रविवार', 'सोमवार', 'मंगळवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'],
+  hi: ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+
+export function formatSpokenDate(isoDate: string, lang: PromptLanguage): string {
+  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return isoDate;
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  const weekday = WEEKDAY_NAMES[lang][parsed.getUTCDay()];
+  return weekday ? `${weekday}, ${isoDate}` : isoDate;
+}
+
 export function buildReadBack(record: ReadBackRecordInput, lang: PromptLanguage): string {
   const parts: string[] = [];
 
@@ -294,7 +309,11 @@ export function buildReadBack(record: ReadBackRecordInput, lang: PromptLanguage)
     parts.push(formatPrompt('readBackVaccine', lang, { vaccine: record.vaccineDue }));
   }
   if (record.nextVisitDate) {
-    parts.push(formatPrompt('readBackNextVisit', lang, { date: record.nextVisitDate }));
+    parts.push(
+      formatPrompt('readBackNextVisit', lang, {
+        date: formatSpokenDate(record.nextVisitDate, lang),
+      })
+    );
   }
 
   const summary = parts.join(', ');

@@ -61,7 +61,7 @@ describe('prompts (UT-PROMPT-01 to UT-PROMPT-04)', () => {
     );
     expect(text).toContain('Savita');
     expect(text).toContain('vaccination followup');
-    expect(text).toContain('2026-03-03');
+    expect(text).toContain('Tuesday, 2026-03-03');
     expect(text).not.toContain('months');
     expect(text).not.toContain('due');
     expect(text).toContain('Is this correct?');
