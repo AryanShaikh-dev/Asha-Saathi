@@ -7,6 +7,7 @@ import {
 } from '@/data/dictionaries';
 import {
   extractAgeInMonths,
+  formatIsoDateUtc,
   normalizeNextVisitDate,
   normalizeText,
   normalizeVaccine,
@@ -49,9 +50,29 @@ const STOP_NAMES = new Set([
   'ka',
   'bachcha',
   'hello',
+  // Clinical / visit-type terms that are never person names
+  'asha',
+  'navjat',
+  'newborn',
+  'shishu',
+  'garodar',
+  'garbhavati',
+  'pregnant',
+  'pregnancy',
+  'vaccination',
+  'vaccine',
+  'checkup',
+  'bhet',
+  'today',
+  'aaj',
+  'udya',
+  // Devanagari stop words
   'आज',
   'काल',
   'उद्या',
+  'गरोदर',
+  'गर्भवती',
+  'नवजात',
 ]);
 
 function tokenize(text: string): string[] {
@@ -117,11 +138,33 @@ function extractBeneficiaryName(text: string): string | null {
     return explicitDevanagari[1];
   }
 
+  // 8. Bare Latin name after "visited", "met", or "went to"
+  const visitedPattern = text.match(/\b(?:visited|met|went\s+to)\s+([A-Za-z]{2,})\b/i);
+  if (visitedPattern?.[1]) {
+    const candidate = visitedPattern[1];
+    if (!STOP_NAMES.has(candidate.toLowerCase())) {
+      return candidate.charAt(0).toUpperCase() + candidate.slice(1);
+    }
+  }
+
   return null;
 }
 
 function extractVisitType(text: string): VisitType | null {
   const lower = text.toLowerCase();
+
+  // If the text explicitly names a vaccine (via VACCINE_SYNONYMS, including Devanagari
+  // like पेंटा/बीसीजी) or vaccination terms (ASCII or Devanagari), vaccination_followup
+  // wins even if newborn keywords are present (e.g. "नवजात बाळाचे लसीकरण").
+  const hasExplicitVaccine =
+    normalizeVaccine(text) !== null ||
+    /\b(?:bcg|opv|penta(?:valent)?|polio|mr|measles|laseekaran|lasikaran|tikakaran)\b/i.test(lower) ||
+    /(?:लसीकरण|टीकाकरण)/.test(lower);
+  if (hasExplicitVaccine) {
+    return 'vaccination_followup';
+  }
+
+  // Otherwise use keyword priority: pregnancy → newborn → vaccination
   const order: VisitType[] = ['pregnancy_checkup', 'newborn_visit', 'vaccination_followup'];
   for (const visitType of order) {
     for (const kw of VISIT_TYPE_KEYWORDS[visitType]) {
@@ -170,9 +213,13 @@ function extractDangerSigns(text: string): DangerSign[] {
 
     for (let i = 0; i < tokens.length; i++) {
       const tok = tokens[i]!;
-      const isMatch = keywords.some(
-        (kw) => tok === kw.toLowerCase() || tok.includes(kw.toLowerCase())
-      );
+      // Use whole-word match for short keywords (≤4 chars) to avoid substring
+      // false-positives: e.g. "tap" inside "tapasni", "dam" inside "madam".
+      // For longer keywords, substring match is safe.
+      const isMatch = keywords.some((kw) => {
+        const kl = kw.toLowerCase();
+        return kl.length <= 4 ? tok === kl : tok === kl || tok.includes(kl);
+      });
       if (!isMatch) continue;
 
       const start = Math.max(0, i - 2);
@@ -240,11 +287,22 @@ export function extractFields(transcript: string, options: ExtractOptions = {}):
   if (vaccineDue) confidence.vaccineDue = 0.92;
 
   const nextVisitClause = normalized.match(
-    /(?:agli|next|pudchi|पुढची|अगली)\s+(?:visit|bhet|भेट|विजिट)\s+([^.!?]+)/i
+    /(?:agli|next|pudchi|pudhchi|पुढची|पुढच्या|अगली)\s+(?:visit|bhet|भेट|विजिट|तपासणी|checkup)\s+([^.!?।]+)/i
   );
-  const nextVisitDate =
-    (nextVisitClause?.[1] ? normalizeNextVisitDate(nextVisitClause[1], referenceDate) : null) ??
-    normalizeNextVisitDate(normalized, referenceDate);
+  // Fallback scan of full transcript: only use a future-pointing token (offset > 0)
+  // to prevent returning "today" (आज) as a next-visit date.
+  const nextVisitFromClause = nextVisitClause?.[1]
+    ? normalizeNextVisitDate(nextVisitClause[1], referenceDate)
+    : null;
+  const nextVisitFallback = nextVisitFromClause === null
+    ? normalizeNextVisitDate(normalized, referenceDate)
+    : null;
+  // If fallback resolved to today (offset=0) and no clause was matched, discard it
+  // — today is almost never a future follow-up visit date.
+  const nextVisitDate = nextVisitFromClause ??
+    (nextVisitFallback === formatIsoDateUtc(referenceDate) && !nextVisitClause
+      ? null
+      : nextVisitFallback);
   if (nextVisitDate) confidence.nextVisitDate = 0.9;
 
   const dangerSigns = extractDangerSigns(normalized);

@@ -1,14 +1,14 @@
 'use client';
 
 import { formatPrompt, PromptKey, PromptLanguage } from '@/lib/prompts';
-import { RequiredField } from '@/lib/planner';
+import { CorrectionField } from '@/lib/intent';
 
 export interface QuestionCardProps {
-  field: RequiredField | null;
+  field: CorrectionField | null;
   lang: PromptLanguage;
 }
 
-function questionKey(field: RequiredField | null): PromptKey {
+function questionKey(field: CorrectionField | null): PromptKey {
   switch (field) {
     case 'beneficiaryName':
       return 'askName';
@@ -18,6 +18,8 @@ function questionKey(field: RequiredField | null): PromptKey {
       return 'askNextVisitDate';
     case 'vaccineDue':
       return 'askVaccineDue';
+    case 'childAgeMonths':
+      return 'askAge';
     default:
       return 'askWhichField';
   }
@@ -27,11 +29,11 @@ export function QuestionCard({ field, lang }: QuestionCardProps) {
   return (
     <section
       aria-live="polite"
-      className="glass-card border-[var(--accent-amber)]/30 bg-[var(--accent-amber)]/5 p-5 animate-slide-up"
+      className="rounded-xl border border-yellow-900/50 bg-yellow-950/20 p-4 animate-slide-up"
     >
-      <div className="flex items-center gap-2">
-        <span className="text-2xl" aria-hidden="true">❓</span>
-        <p className="text-xl font-bold text-[var(--accent-amber)]">
+      <div className="flex items-center gap-2.5">
+        <span className="text-xl" aria-hidden="true">❓</span>
+        <p className="text-base sm:text-lg font-semibold text-yellow-300">
           {formatPrompt(questionKey(field), lang)}
         </p>
       </div>

@@ -21,18 +21,18 @@ export function MicButton({ isRecording, disabled = false, lang, onClick }: MicB
       aria-label={label}
       aria-pressed={isRecording}
       className={`
-        relative min-h-[80px] min-w-[80px] rounded-full px-10 py-5
-        text-lg font-bold text-white
+        relative min-h-[56px] min-w-[180px] rounded-xl px-8 py-3.5
+        text-base font-medium
         transition-all duration-200
-        focus:outline-none focus:ring-4 focus:ring-offset-2 focus:ring-offset-[var(--bg-base)]
+        focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-neutral-950
         disabled:opacity-40 disabled:cursor-not-allowed
         ${isRecording
-          ? 'bg-[var(--accent-red)] hover:bg-[var(--accent-red-h)] focus:ring-[var(--accent-red)]/50 mic-pulse'
-          : 'bg-[var(--accent-green)] hover:bg-[var(--accent-green-h)] focus:ring-[var(--accent-green)]/50 shadow-[0_0_20px_rgba(46,160,67,0.3)]'
+          ? 'bg-red-600 text-white hover:bg-red-500 focus:ring-red-500 mic-pulse'
+          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 focus:ring-neutral-400 shadow-lg'
         }
       `}
     >
-      <span className="relative z-10 flex items-center gap-2">
+      <span className="relative z-10 flex items-center justify-center gap-2">
         <span aria-hidden="true">{isRecording ? '⏹' : '🎤'}</span>
         {label}
       </span>

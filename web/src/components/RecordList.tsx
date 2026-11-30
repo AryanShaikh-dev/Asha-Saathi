@@ -13,13 +13,13 @@ export interface RecordListProps {
 
 function VisitTypePill({ visitType, lang }: { visitType: VisitRecordDto['visitType']; lang: PromptLanguage }) {
   const colors: Record<string, string> = {
-    pregnancy_checkup: 'border-purple-500/40 bg-purple-500/15 text-purple-300',
-    newborn_visit: 'border-blue-500/40 bg-blue-500/15 text-blue-300',
-    vaccination_followup: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+    pregnancy_checkup: 'bg-yellow-900/20 text-yellow-400',
+    newborn_visit: 'bg-neutral-800 text-neutral-300',
+    vaccination_followup: 'bg-green-900/20 text-green-400',
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colors[visitType] ?? 'border-[var(--border-subtle)] text-[var(--text-muted)]'}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${colors[visitType] ?? 'bg-neutral-800 text-neutral-400'}`}
     >
       {formatPrompt(`visitType_${visitType}` as PromptKey, lang)}
     </span>
@@ -43,15 +43,15 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
 
   return (
     <section
-      className="surface-card p-5 animate-fade-in"
+      className="animate-fade-in"
       aria-label={formatPrompt('ui.savedTitle', lang)}
     >
       {/* Header row */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-xl font-bold text-[var(--text-primary)]">
+        <h2 className="text-base sm:text-lg font-semibold text-neutral-100">
           {formatPrompt('ui.savedTitle', lang)}
           {records.length > 0 && (
-            <span className="ml-2 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
+            <span className="ml-2 rounded-md bg-neutral-800 px-2 py-0.5 text-xs font-medium text-neutral-300">
               {records.length}
             </span>
           )}
@@ -61,7 +61,7 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
             id="export-csv-btn"
             type="button"
             onClick={onExportCsv}
-            className="flex items-center gap-1.5 min-h-[40px] rounded-xl border border-[var(--accent-green)]/40 bg-[var(--accent-green)]/10 px-4 py-2 text-sm font-semibold text-[var(--accent-green-h)] hover:bg-[var(--accent-green)]/20 transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)]"
+            className="flex items-center gap-1.5 min-h-[38px] rounded-xl border border-neutral-700 bg-transparent px-4 py-1.5 text-xs sm:text-sm font-medium text-neutral-200 hover:bg-neutral-800 transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500"
             aria-label={formatPrompt('ui.exportCsv', lang)}
           >
             <span aria-hidden="true">⬇</span> {formatPrompt('ui.exportCsv', lang)}
@@ -70,45 +70,45 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
       </div>
 
       {records.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-10 text-center">
-          <span className="text-4xl opacity-40" aria-hidden="true">📋</span>
-          <p className="text-[var(--text-muted)]">{formatPrompt('ui.noSavedRecords', lang)}</p>
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-neutral-800 bg-neutral-900/40 py-8 text-center">
+          <span className="text-3xl opacity-40" aria-hidden="true">📋</span>
+          <p className="text-sm text-neutral-400">{formatPrompt('ui.noSavedRecords', lang)}</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3" aria-label="Visit records list">
+        <ul className="flex flex-col gap-2.5" aria-label="Visit records list">
           {records.map((rec, idx) => (
             <li
               key={rec.id}
               id={`record-${idx + 1}`}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 transition-all hover:border-[var(--border-muted)] animate-fade-in"
+              className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 transition-all hover:border-neutral-600 animate-fade-in"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 {/* Main info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <p className="text-base font-semibold text-[var(--text-primary)] truncate">
+                    <p className="text-sm font-medium text-neutral-100 truncate">
                       {rec.beneficiaryName}
                     </p>
                     {rec.referralFlag && (
                       <span
                         role="img"
                         aria-label="Danger sign - referral needed"
-                        className="rounded-full border border-[var(--accent-red)]/40 bg-[var(--accent-red)]/15 px-2 py-0.5 text-xs font-bold text-[var(--accent-red-h)]"
+                        className="rounded-md bg-red-900/30 px-2 py-0.5 text-xs font-medium text-red-300"
                       >
                         ⚠ {formatPrompt('ui.referralBadge', lang)}
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
                     <VisitTypePill visitType={rec.visitType} lang={lang} />
                     {rec.vaccineDue && (
-                      <span className="text-xs text-[var(--accent-amber)]">💉 {rec.vaccineDue}</span>
+                      <span className="text-xs text-neutral-300">💉 {rec.vaccineDue}</span>
                     )}
-                    <span className="text-[var(--text-muted)]">
+                    <span className="text-neutral-400">
                       📅 {rec.nextVisitDate}
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--text-muted)] mt-1">
+                  <p className="text-xs text-neutral-500 mt-1.5">
                     {new Date(rec.createdAt).toLocaleString()}
                   </p>
                 </div>
@@ -117,7 +117,7 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
                 <div className="flex items-center gap-2 shrink-0">
                   {pendingDeleteId === rec.id ? (
                     <div className="flex flex-col items-end gap-1.5 animate-slide-up">
-                      <p className="text-xs text-[var(--accent-red-h)] font-semibold">
+                      <p className="text-xs text-red-300 font-medium">
                         {formatPrompt('ui.deleteConfirm', lang)}
                       </p>
                       <div className="flex gap-2">
@@ -125,7 +125,7 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
                           type="button"
                           id={`confirm-delete-${idx + 1}`}
                           onClick={() => void handleConfirmDelete(rec.id)}
-                          className="min-h-[36px] rounded-lg border border-[var(--accent-red)]/40 bg-[var(--accent-red)]/15 px-3 py-1 text-xs font-bold text-[var(--accent-red-h)] hover:bg-[var(--accent-red)]/30 transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-red-h)]"
+                          className="min-h-[34px] rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-1 text-xs font-medium text-red-300 hover:bg-red-900/40 transition-all focus:outline-none focus:ring-2 focus:ring-red-500"
                           aria-label={`${formatPrompt('ui.confirmDelete', lang)} ${rec.beneficiaryName}`}
                         >
                           {formatPrompt('ui.confirmDelete', lang)}
@@ -133,7 +133,7 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
                         <button
                           type="button"
                           onClick={() => setPendingDeleteId(null)}
-                          className="min-h-[36px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)]"
+                          className="min-h-[34px] rounded-lg border border-neutral-700 bg-transparent px-3 py-1 text-xs font-medium text-neutral-300 hover:bg-neutral-800 transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500"
                         >
                           {formatPrompt('ui.cancelDelete', lang)}
                         </button>
@@ -146,7 +146,7 @@ export function RecordList({ records, lang, onDelete, onExportCsv }: RecordListP
                       onClick={() => handleDeleteClick(rec.id)}
                       disabled={deletingId === rec.id}
                       aria-label={`${formatPrompt('ui.deleteRecord', lang)} ${rec.beneficiaryName}`}
-                      className="min-h-[36px] min-w-[36px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--accent-red)]/40 hover:text-[var(--accent-red-h)] transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-red-h)] disabled:opacity-30"
+                      className="min-h-[34px] min-w-[34px] rounded-lg border border-neutral-800 bg-transparent px-2.5 py-1 text-xs font-medium text-neutral-400 hover:border-red-900/60 hover:text-red-300 transition-all focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-30"
                     >
                       {deletingId === rec.id ? '...' : '🗑'}
                     </button>

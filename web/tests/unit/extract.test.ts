@@ -141,4 +141,45 @@ describe('extractFields (UT-EXT-01 to UT-EXT-13)', () => {
     expect(res.childAgeMonths).toBe(4);
     expect(res.nextVisitDate).toBe('2026-04-02');
   });
+
+  it('does not trigger danger sign false positives on tapasni or madam', () => {
+    const res = extractFields('Madam, garodar tapasni keli', { referenceDate: REF_DATE });
+    expect(res.dangerSigns).toEqual([]);
+    expect(res.referralFlag).toBe(false);
+
+    const real = extractFields('Tap aahe ani dam lagto', { referenceDate: REF_DATE });
+    expect(real.dangerSigns).toContain('fever');
+    expect(real.dangerSigns).toContain('breathing_difficulty');
+    expect(real.referralFlag).toBe(true);
+  });
+
+  it('ignores clinical stop words as beneficiary names and supports visited <Name>', () => {
+    const res1 = extractFields('Aaj garodar tapasni keli', { referenceDate: REF_DATE });
+    expect(res1.beneficiaryName).toBeNull();
+
+    const res2 = extractFields('Visited Sunita for checkup', { referenceDate: REF_DATE });
+    expect(res2.beneficiaryName).toBe('Sunita');
+  });
+
+  it('does not treat standalone "today/आज" as nextVisitDate without a next-visit clause', () => {
+    const res = extractFields('आज सविता ताईंच्या घरी भेट दिली', { referenceDate: REF_DATE });
+    expect(res.nextVisitDate).toBeNull();
+  });
+
+  it('prioritizes vaccination_followup when explicit vaccine/lasikaran appears with newborn', () => {
+    const res = extractFields('नवजात बाळाचे लसीकरण — पेंटा लस', { referenceDate: REF_DATE });
+    expect(res.visitType).toBe('vaccination_followup');
+    expect(res.vaccineDue).toBe('Pentavalent');
+  });
+
+  it('extracts age, vaccine, and weekday from Whisper Marathi phonetic drift (पंता, सुक्रवारी)', () => {
+    const res = extractFields(
+      'आद्या तीन जगरी भेट लिए, बाल चार महिने आहे. पंता लस देजी आ हे, फुड़षी बेछ सुक्रवारी.',
+      { referenceDate: REF_DATE }
+    );
+    expect(res.visitType).toBe('vaccination_followup');
+    expect(res.childAgeMonths).toBe(4);
+    expect(res.vaccineDue).toBe('Pentavalent');
+    expect(res.nextVisitDate).toBe('2026-03-06');
+  });
 });

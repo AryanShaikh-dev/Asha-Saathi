@@ -4,6 +4,11 @@ import {
   VACCINE_SYNONYMS,
   WEEKDAYS,
 } from '@/data/dictionaries';
+import {
+  fuzzyMatch,
+  VACCINE_FUZZY_CANDIDATES,
+  WEEKDAY_FUZZY_CANDIDATES,
+} from '@/lib/fuzzy';
 
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';
 
@@ -152,6 +157,19 @@ export function normalizeNextVisitDate(input: string, referenceDate: Date): stri
     return formatIsoDateUtc(referenceDate);
   }
 
+  // Fuzzy weekday fallback for Whisper phonetic drift (e.g. "सुक्रवारी" -> Friday)
+  for (const rawTok of tokens) {
+    const tok = rawTok.replace(/^[.,!?;:()]+|[.,!?;:()]+$/g, '');
+    if (tok.length < 5) continue;
+    const fuzzy = fuzzyMatch(tok, WEEKDAY_FUZZY_CANDIDATES);
+    if (fuzzy && fuzzy.score >= 0.75) {
+      const weekday = WEEKDAYS[fuzzy.value.toLowerCase()];
+      if (weekday !== undefined) {
+        return nextWeekdayDate(weekday, referenceDate);
+      }
+    }
+  }
+
   if (
     /(?:next\s+month|agle\s+mahine|pudhchya\s+mahinyat|पुढच्या\s+महिन्यात|पूड़चा\s+मैंनेच|अगले\s+महीने)/i.test(
       normalized
@@ -180,6 +198,16 @@ export function normalizeVaccine(input: string): string | null {
     const mapped = VACCINE_SYNONYMS[tok];
     if (mapped) {
       return mapped;
+    }
+  }
+
+  // Fuzzy fallback for Whisper phonetic drift (e.g. "पंता" -> "Pentavalent")
+  for (const rawTok of tokens) {
+    const tok = rawTok.replace(/^[.,!?;:()]+|[.,!?;:()]+$/g, '');
+    if (tok.length < 4) continue;
+    const fuzzy = fuzzyMatch(tok, VACCINE_FUZZY_CANDIDATES);
+    if (fuzzy && fuzzy.score >= 0.75) {
+      return fuzzy.value;
     }
   }
   return null;

@@ -11,16 +11,17 @@ import { TranscriptView } from '@/components/TranscriptView';
 import { DEMO_UTTERANCES, DemoUtterance } from '@/data/demoUtterances';
 import { isLowConfidence } from '@/lib/confidence';
 import { ExtractedDraft, mergeDraft } from '@/lib/extract';
-import { parseIntent } from '@/lib/intent';
+import { CorrectionField, parseIntent } from '@/lib/intent';
 import {
   detectLanguage,
   getWhisperLanguageHint,
   LanguagePreference,
   resolveMajorityReplyLanguage,
 } from '@/lib/language';
-import { createEmptyDraft, nextMissing, RequiredField } from '@/lib/planner';
+import { createEmptyDraft, nextMissing } from '@/lib/planner';
 import { buildReadBack, formatPrompt, PromptKey, PromptLanguage } from '@/lib/prompts';
 import { VisitRecordDto } from '@/lib/recordsRepo';
+import { extractAgeInMonths } from '@/lib/normalize';
 import { RecordedAudio, useRecorder } from '@/lib/voice/useRecorder';
 import { useSpeech } from '@/lib/voice/useSpeech';
 
@@ -43,12 +44,13 @@ function normalizeRecordLanguage(lang: string): 'mr' | 'hi' | 'en' | 'mixed' {
   return 'mr';
 }
 
-function fieldQuestionKey(field: RequiredField): PromptKey {
+function fieldQuestionKey(field: CorrectionField): PromptKey {
   switch (field) {
     case 'beneficiaryName': return 'askName';
     case 'visitType':       return 'askVisitType';
     case 'nextVisitDate':  return 'askNextVisitDate';
     case 'vaccineDue':     return 'askVaccineDue';
+    case 'childAgeMonths': return 'askAge';
   }
 }
 
@@ -61,7 +63,7 @@ export function VoiceAssistant() {
   const [transcript, setTranscript] = useState<string>('');
   const [detectedLanguage, setDetectedLanguage] = useState<string>('mr');
   const [draft, setDraft] = useState<ExtractedDraft | null>(null);
-  const [askingField, setAskingField] = useState<RequiredField | null>(null);
+  const [askingField, setAskingField] = useState<CorrectionField | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
   const [draftSource, setDraftSource] = useState<'voice' | 'tap' | 'demo'>('voice');
   const [demoMode, setDemoMode] = useState<boolean>(false);
@@ -71,7 +73,7 @@ export function VoiceAssistant() {
   const [offlineSaved, setOfflineSaved] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
-  const { lastPrompt, speak, replay } = useSpeech();
+  const { lastPrompt, speak, replay, stop: stopSpeech } = useSpeech();
   const offlineQueueRef = useRef<Array<Record<string, unknown>>>([]);
 
   const announce = useCallback(
@@ -279,6 +281,9 @@ export function VoiceAssistant() {
             extracted.beneficiaryName = firstToken;
           } else if (askingField === 'vaccineDue' && cleaned.length >= 2) {
             extracted.vaccineDue = cleaned;
+          } else if (askingField === 'childAgeMonths') {
+            const { ageMonths } = extractAgeInMonths(cleaned);
+            if (ageMonths !== null) extracted.childAgeMonths = ageMonths;
           }
         }
         const merged = existingDraft ? mergeDraft(existingDraft, extracted) : extracted;
@@ -384,7 +389,7 @@ export function VoiceAssistant() {
           await announce(readBack, nextReplyLang);
           return;
         }
-        if (intent.type === 'CORRECTION_REQUEST' && intent.field && intent.field !== 'childAgeMonths') {
+        if (intent.type === 'CORRECTION_REQUEST' && intent.field) {
           setAskingField(intent.field);
           setStep('asking_missing');
           await announceKey(fieldQuestionKey(intent.field), nextReplyLang);
@@ -413,9 +418,37 @@ export function VoiceAssistant() {
         return;
       }
 
+      // When the user responds to "which field do you want to change?" (recording_answer
+      // with no specific askingField), parse the response as a correction intent
+      // rather than blindly sending it to the extraction API.
+      if (currentStep === 'recording_answer' && askingField === null && draft) {
+        const corrIntent = parseIntent(sttText);
+        if (corrIntent.type === 'CORRECTION') {
+          const updated: ExtractedDraft = {
+            ...draft,
+            [corrIntent.field]: corrIntent.normalizedValue ?? corrIntent.value,
+          };
+          setDraft(updated);
+          const readBack = buildReadBack(updated, nextReplyLang);
+          setStep('confirming');
+          await announce(readBack, nextReplyLang);
+          return;
+        }
+        if (corrIntent.type === 'CORRECTION_REQUEST' && corrIntent.field) {
+          setAskingField(corrIntent.field);
+          setStep('asking_missing');
+          await announceKey(fieldQuestionKey(corrIntent.field), nextReplyLang);
+          return;
+        }
+        // Couldn't understand which field — repeat the "which field?" prompt.
+        await announceKey('askWhichField', nextReplyLang);
+        setStep('asking_missing');
+        return;
+      }
+
       await extractAndConfirm(sttText, 'voice', nextReplyLang, currentStep === 'recording_answer' ? draft : null);
     },
-    [announce, announceKey, draft, extractAndConfirm, handleCancel, langToggle, replay, replyLang, retryCount, saveDraft]
+    [announce, announceKey, askingField, draft, extractAndConfirm, handleCancel, langToggle, replay, replyLang, retryCount, saveDraft]
   );
 
   const recorder = useRecorder({
@@ -432,13 +465,18 @@ export function VoiceAssistant() {
   }, [announce, draft, recorder.error, replyLang]);
 
   const handleMicClick = async () => {
+    // If already recording, stop it.
     if (recorder.isRecording) { await recorder.stop(); return; }
+
+    // Always stop any ongoing TTS before opening the microphone, so the app
+    // never records its own spoken prompts.
+    stopSpeech();
+
     setErrorText(null);
     setQueryAnswer(null);
 
     if (appMode === 'query') {
       setStep('query_listening');
-      void announceKey('ui.queryHint' as PromptKey);
       const started = await recorder.start();
       if (!started) setStep('idle');
       return;
@@ -455,8 +493,9 @@ export function VoiceAssistant() {
       if (!started) setStep('asking_missing');
       return;
     }
+    // Fresh summary recording: announce greeting first, then open mic.
     setStep('recording_summary');
-    void announceKey('greeting');
+    await announceKey('greeting');
     const started = await recorder.start();
     if (!started) setStep('idle');
   };
@@ -476,181 +515,231 @@ export function VoiceAssistant() {
 
   return (
     <main
-      className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 px-4 py-6"
+      className="flex min-h-screen items-start justify-center bg-neutral-950 px-4 py-6 sm:py-10"
       lang={replyLang}
     >
-      {/* ── Synthetic data banner ── */}
-      <div
-        role="note"
-        className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm font-medium text-amber-300"
-      >
-        ⚠ {formatPrompt('ui.syntheticBanner', replyLang)}
-      </div>
+      <div className="w-full max-w-2xl rounded-3xl border border-neutral-800 bg-neutral-950 p-4 shadow-2xl sm:p-6 lg:p-8 flex flex-col gap-6">
+        {/* ── Card Header (matching Audio Show Creator layout) ── */}
+        <header className="flex items-start justify-between gap-4">
+          <div className="flex flex-1 gap-3 sm:gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-neutral-800 sm:h-12 sm:w-12">
+              <svg
+                className="h-5 w-5 text-white sm:h-6 sm:w-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="mb-1 text-base font-semibold text-neutral-100 sm:text-lg">
+                {formatPrompt('ui.appTitle', replyLang)}
+              </h1>
+              <p className="text-sm font-normal leading-relaxed text-neutral-400">
+                ASHA Health Visit Assistant — Speak in Marathi, Hindi, or English to record visits, extract details, and save records.
+              </p>
+            </div>
+          </div>
+        </header>
 
-      {/* ── Offline / syncing badge ── */}
-      {offlineSaved && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="animate-slide-up rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2.5 text-sm font-medium text-blue-300 flex items-center gap-2"
-        >
-          {isSyncing ? (
-            <><span className="animate-spin">⟳</span> {formatPrompt('ui.syncing', replyLang)}</>
-          ) : (
-            <><span>📶</span> {formatPrompt('ui.offlineBadge', replyLang)}</>
+        {/* ── Synthetic data & offline status banners ── */}
+        <div className="flex flex-col gap-2">
+          <div
+            role="note"
+            className="rounded-xl border border-neutral-800 bg-neutral-900/60 px-3.5 py-2 text-xs font-medium text-neutral-400"
+          >
+            ⚠ {formatPrompt('ui.syntheticBanner', replyLang)}
+          </div>
+          {offlineSaved && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="animate-slide-up flex items-center gap-2 rounded-xl border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-medium text-neutral-200"
+            >
+              {isSyncing ? (
+                <><span className="animate-spin">⟳</span> {formatPrompt('ui.syncing', replyLang)}</>
+              ) : (
+                <><span>📶</span> {formatPrompt('ui.offlineBadge', replyLang)}</>
+              )}
+            </div>
           )}
         </div>
-      )}
 
-      {/* ── Header ── */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold gradient-text leading-tight">
-            {formatPrompt('ui.appTitle', replyLang)}
-          </h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">ASHA Health Visit Assistant</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <LanguageToggle value={langToggle} onChange={handleLanguageChange} />
-          {/* Mode toggle: visit / query */}
-          <button
-            id="mode-toggle"
-            type="button"
-            onClick={() => {
-              setAppMode((m) => m === 'visit' ? 'query' : 'visit');
-              setQueryAnswer(null);
-              setTranscript('');
-            }}
-            aria-pressed={appMode === 'query'}
-            className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] ${
-              appMode === 'query'
-                ? 'border-[var(--accent-blue)]/50 bg-[var(--accent-blue)]/20 text-[var(--accent-blue-h)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            🔍 {formatPrompt('ui.queryMode', replyLang)}
-          </button>
-          {/* Demo mode */}
-          <button
-            id="demo-toggle"
-            type="button"
-            onClick={() => setDemoMode((prev) => !prev)}
-            aria-pressed={demoMode}
-            className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] ${
-              demoMode
-                ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-400'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            🎭 {formatPrompt('ui.demoToggle', replyLang)}
-          </button>
-        </div>
-      </header>
+        {/* ── Language & Segmented Mode Controls ── */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-medium text-neutral-400">Language</span>
+            <LanguageToggle value={langToggle} onChange={handleLanguageChange} />
+          </div>
 
-      {/* ── Demo utterances ── */}
-      {demoMode && appMode === 'visit' && (
-        <section
-          className="surface-card p-4 flex flex-wrap gap-3 animate-slide-up"
-          aria-label="Demo samples"
-        >
-          {DEMO_UTTERANCES.map((sample) => (
+          <div className="grid w-full grid-cols-2 gap-1 rounded-xl bg-neutral-800 p-1">
+            {/* Mode toggle: visit / query */}
             <button
-              key={sample.id}
+              id="mode-toggle"
               type="button"
-              id={`demo-${sample.id}`}
-              disabled={isProcessing}
-              onClick={() => void handleDemoUtterance(sample)}
-              className="min-h-[48px] flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-green)]/50 transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] disabled:opacity-40"
+              onClick={() => {
+                // Stop any active recording or TTS before switching modes.
+                if (recorder.isRecording) { void recorder.stop(); }
+                stopSpeech();
+                setAppMode((m) => m === 'visit' ? 'query' : 'visit');
+                setQueryAnswer(null);
+                setTranscript('');
+                // Reset visit state so we don't carry stale step/draft across modes.
+                setStep('idle');
+                setDraft(null);
+                setAskingField(null);
+                setRetryCount(0);
+                setErrorText(null);
+              }}
+              aria-pressed={appMode === 'query'}
+              className={`min-h-[40px] rounded-lg px-3 py-2 text-xs sm:text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500 ${
+                appMode === 'query'
+                  ? 'bg-neutral-700 text-neutral-100 shadow-sm'
+                  : 'text-neutral-400 hover:text-neutral-200'
+              }`}
             >
-              {formatPrompt(sample.labelKey, replyLang)}
+              🔍 {formatPrompt('ui.queryMode', replyLang)}
             </button>
-          ))}
-        </section>
-      )}
-
-      {/* ── Query hint ── */}
-      {appMode === 'query' && (
-        <div className="surface-card px-4 py-3 animate-fade-in">
-          <p className="text-sm text-[var(--text-muted)]">💡 {formatPrompt('ui.queryHint', replyLang)}</p>
+            {/* Demo mode */}
+            <button
+              id="demo-toggle"
+              type="button"
+              onClick={() => setDemoMode((prev) => !prev)}
+              aria-pressed={demoMode}
+              className={`min-h-[40px] rounded-lg px-3 py-2 text-xs sm:text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500 ${
+                demoMode
+                  ? 'bg-neutral-700 text-neutral-100 shadow-sm'
+                  : 'text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              🎭 {formatPrompt('ui.demoToggle', replyLang)}
+            </button>
+          </div>
         </div>
-      )}
 
-      {/* ── Transcript / prompt view ── */}
-      <TranscriptView
-        promptText={isProcessing ? formatPrompt('ui.processing', replyLang) : promptText}
-        transcript={transcript}
-        lang={replyLang}
-        canReplay={Boolean(lastPrompt)}
-        onReplay={() => void replay()}
-      />
+        {/* ── Demo utterances ── */}
+        {demoMode && appMode === 'visit' && (
+          <section
+            className="grid grid-cols-1 gap-2 rounded-xl border border-neutral-800 bg-neutral-900/50 p-3 sm:grid-cols-3 animate-slide-up"
+            aria-label="Demo samples"
+          >
+            {DEMO_UTTERANCES.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                id={`demo-${sample.id}`}
+                disabled={isProcessing}
+                onClick={() => void handleDemoUtterance(sample)}
+                className="min-h-[44px] rounded-xl border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs sm:text-sm font-medium text-neutral-200 hover:border-neutral-500 hover:bg-neutral-800 transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500 disabled:opacity-40"
+              >
+                {formatPrompt(sample.labelKey, replyLang)}
+              </button>
+            ))}
+          </section>
+        )}
 
-      {/* ── Query answer ── */}
-      {queryAnswer && (
-        <div className="glass-card p-4 animate-slide-up" aria-live="polite">
-          <p className="text-xs font-semibold text-[var(--accent-green-h)] uppercase tracking-wide mb-1">
-            {formatPrompt('ui.queryAnswer', replyLang)}
-          </p>
-          <p className="text-lg font-semibold text-[var(--text-primary)]">{queryAnswer}</p>
-        </div>
-      )}
+        {/* ── Query hint ── */}
+        {appMode === 'query' && (
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 px-4 py-3 animate-fade-in">
+            <p className="text-sm text-neutral-400">💡 {formatPrompt('ui.queryHint', replyLang)}</p>
+          </div>
+        )}
 
-      {/* ── Missing field question ── */}
-      {step === 'asking_missing' && <QuestionCard field={askingField} lang={replyLang} />}
+        {/* ── Dashed Voice Hero Box (matching upload dropzone style) ── */}
+        {step !== 'manual_fallback' && (
+          <div className="rounded-xl border-2 border-dashed border-neutral-700 bg-neutral-900/50 p-6 text-center flex flex-col items-center gap-4">
+            <MicButton
+              isRecording={recorder.isRecording}
+              disabled={isProcessing}
+              lang={replyLang}
+              onClick={() => void handleMicClick()}
+            />
+            <p className="text-xs text-neutral-400">
+              {recorder.isRecording
+                ? 'Listening… tap again when finished'
+                : 'Tap the microphone to start speaking'}
+            </p>
+          </div>
+        )}
 
-      {/* ── Error message ── */}
-      {errorText && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="rounded-xl border border-[var(--accent-red)]/40 bg-[var(--accent-red)]/10 px-4 py-3 text-sm font-semibold text-[var(--accent-red-h)] animate-slide-up"
-        >
-          ⚠ {errorText}
-        </div>
-      )}
-
-      {/* ── Mic button or fallback picker ── */}
-      {step === 'manual_fallback' ? (
-        <FallbackPicker
-          initialDraft={draft ?? undefined}
+        {/* ── Transcript / prompt view ── */}
+        <TranscriptView
+          promptText={isProcessing ? formatPrompt('ui.processing', replyLang) : promptText}
+          transcript={transcript}
           lang={replyLang}
-          onSubmit={(submitted) => {
-            setDraft(submitted);
-            setDraftSource('tap');
-            void proceedAfterDraftUpdate(submitted, replyLang, true);
-          }}
-          onCancel={() => void handleCancel()}
+          canReplay={Boolean(lastPrompt)}
+          onReplay={() => void replay()}
         />
-      ) : (
-        <div className="flex justify-center py-3">
-          <MicButton
-            isRecording={recorder.isRecording}
-            disabled={isProcessing}
+
+        {/* ── Query answer ── */}
+        {queryAnswer && (
+          <div className="rounded-xl border border-neutral-700 bg-neutral-900/60 p-4 animate-slide-up" aria-live="polite">
+            <p className="text-xs font-medium text-neutral-400 uppercase tracking-wide mb-1">
+              {formatPrompt('ui.queryAnswer', replyLang)}
+            </p>
+            <p className="text-base font-medium text-neutral-100">{queryAnswer}</p>
+          </div>
+        )}
+
+        {/* ── Missing field question ── */}
+        {step === 'asking_missing' && <QuestionCard field={askingField} lang={replyLang} />}
+
+        {/* ── Error message ── */}
+        {errorText && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="rounded-xl border border-red-900/60 bg-red-950/40 px-4 py-3 text-sm font-medium text-red-300 animate-slide-up"
+          >
+            ⚠ {errorText}
+          </div>
+        )}
+
+        {/* ── Manual fallback picker ── */}
+        {step === 'manual_fallback' && (
+          <FallbackPicker
+            initialDraft={draft ?? undefined}
             lang={replyLang}
-            onClick={() => void handleMicClick()}
+            onSubmit={(submitted) => {
+              setDraft(submitted);
+              setDraftSource('tap');
+              void proceedAfterDraftUpdate(submitted, replyLang, true);
+            }}
+            onCancel={() => void handleCancel()}
+          />
+        )}
+
+        {/* ── Live Voice Structured Form / Read-back card ── */}
+        {appMode === 'visit' && step !== 'manual_fallback' && (
+          <ReadBackCard
+            draft={draft ?? createEmptyDraft()}
+            lang={replyLang}
+            activeField={step === 'asking_missing' || step === 'recording_answer' ? askingField : null}
+            showConfirmButtons={step === 'confirming'}
+            disabled={step !== 'confirming'}
+            onConfirmYes={() => draft && void saveDraft(draft, draftSource)}
+            onConfirmNo={() => void handleCancel()}
+            onEdit={() => { stopSpeech(); setStep('manual_fallback'); }}
+          />
+        )}
+
+        {/* ── Saved records list ── */}
+        <div className="border-t border-neutral-800 pt-6">
+          <RecordList
+            records={records}
+            lang={replyLang}
+            onDelete={handleDeleteRecord}
+            onExportCsv={() => { window.location.href = '/api/records/export'; }}
           />
         </div>
-      )}
-
-      {/* ── Live Voice Structured Form / Read-back card ── */}
-      {appMode === 'visit' && step !== 'manual_fallback' && (
-        <ReadBackCard
-          draft={draft ?? createEmptyDraft()}
-          lang={replyLang}
-          activeField={step === 'asking_missing' || step === 'recording_answer' ? askingField : null}
-          showConfirmButtons={step === 'confirming'}
-          disabled={step !== 'confirming'}
-          onConfirmYes={() => draft && void saveDraft(draft, draftSource === 'demo' ? 'demo' : 'tap')}
-          onConfirmNo={() => void handleCancel()}
-        />
-      )}
-
-      {/* ── Saved records list ── */}
-      <RecordList
-        records={records}
-        lang={replyLang}
-        onDelete={handleDeleteRecord}
-        onExportCsv={() => { window.location.href = '/api/records/export'; }}
-      />
+      </div>
     </main>
   );
 }

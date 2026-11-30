@@ -13,7 +13,7 @@ export const DEMO_UTTERANCES: readonly DemoUtterance[] = [
     id: 'demo-normal',
     category: 'normal',
     labelKey: 'ui.demoNormal',
-    transcript: 'आज सविता ताईंच्या घरी भेट दिली. बाळ ३ महिने आहे. लसीकरण बद्दल बोललो. पुढची भेट मंगळवार.',
+    transcript: 'आज सविता ताईंच्या घरी भेट दिली. बाळ ३ महिने आहे. लसीकरण — पेंटा लस द्यायची आहे. पुढची भेट मंगळवार.',
     language: 'mr',
   },
   {
@@ -21,7 +21,7 @@ export const DEMO_UTTERANCES: readonly DemoUtterance[] = [
     category: 'mixed',
     labelKey: 'ui.demoMixed',
     transcript:
-      'आज Savita tai के घर गई, baby 3 months old, vaccination discuss kiya, next visit Tuesday.',
+      'आज Savita tai के घर गई, baby 3 months old, vaccination kiya — pentavalent vaccine, next visit Tuesday.',
     language: 'mixed',
   },
   {

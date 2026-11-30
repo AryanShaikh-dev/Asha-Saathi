@@ -43,10 +43,10 @@ function PillButton({
       type="button"
       {...rest}
       aria-pressed={active}
-      className={`min-h-[48px] min-w-[56px] rounded-xl border px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] ${
+      className={`min-h-[44px] min-w-[56px] rounded-xl border px-4 py-2 text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500 ${
         active
-          ? 'border-[var(--accent-green)]/50 bg-[var(--accent-green)]/20 text-[var(--accent-green-h)]'
-          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-muted)]'
+          ? 'border-neutral-500 bg-neutral-800 text-neutral-100'
+          : 'border-neutral-700 bg-neutral-900 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200'
       }`}
     >
       {children}
@@ -62,13 +62,20 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
   const [nextVisitDate, setNextVisitDate] = useState<string>(
     base.nextVisitDate ?? formatIsoDateUtc(addDaysUtc(new Date(), 1))
   );
+  const [childAgeMonths, setChildAgeMonths] = useState<string>(
+    base.childAgeMonths !== null && base.childAgeMonths !== undefined
+      ? String(base.childAgeMonths)
+      : ''
+  );
 
   const handleSubmit = () => {
     if (!name.trim()) return;
+    const parsedAge = childAgeMonths.trim() !== '' ? Number.parseInt(childAgeMonths.trim(), 10) : null;
     onSubmit({
       ...base,
       beneficiaryName: name.trim(),
       visitType,
+      childAgeMonths: parsedAge !== null && !Number.isNaN(parsedAge) ? parsedAge : base.childAgeMonths,
       vaccineDue: visitType === 'vaccination_followup' ? vaccineDue : null,
       nextVisitDate,
     });
@@ -77,11 +84,11 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
   return (
     <section
       aria-label="Fallback Picker"
-      className="glass-card flex flex-col gap-5 p-5 animate-slide-up"
+      className="rounded-xl border border-neutral-800 bg-neutral-900/50 flex flex-col gap-5 p-5 animate-slide-up"
     >
       {/* Name input */}
       <div>
-        <label htmlFor="fallback-name" className="block text-sm font-bold text-[var(--text-primary)]">
+        <label htmlFor="fallback-name" className="block text-sm font-medium text-neutral-100">
           {formatPrompt('ui.fieldName', lang)}
         </label>
         <input
@@ -89,14 +96,32 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[var(--border-muted)] bg-[var(--bg-elevated)] px-4 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-green)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)]"
+          className="mt-2 h-12 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-500"
           placeholder="e.g. Sunita"
+        />
+      </div>
+
+      {/* Child age (optional) */}
+      <div>
+        <label htmlFor="fallback-age" className="block text-sm font-medium text-neutral-100">
+          {formatPrompt('ui.fieldAge', lang)}{' '}
+          <span className="font-normal text-neutral-400">(optional)</span>
+        </label>
+        <input
+          id="fallback-age"
+          type="number"
+          min={0}
+          max={60}
+          value={childAgeMonths}
+          onChange={(e) => setChildAgeMonths(e.target.value)}
+          className="mt-2 h-12 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-500"
+          placeholder="months (0–60)"
         />
       </div>
 
       {/* Visit type */}
       <div>
-        <p className="text-sm font-bold text-[var(--text-primary)]">
+        <p className="text-sm font-medium text-neutral-100">
           {formatPrompt('ui.fieldVisitType', lang)}
         </p>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -111,7 +136,7 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
       {/* Vaccine picker */}
       {visitType === 'vaccination_followup' && (
         <div>
-          <p className="text-sm font-bold text-[var(--text-primary)]">
+          <p className="text-sm font-medium text-neutral-100">
             {formatPrompt('ui.fieldVaccine', lang)}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -126,9 +151,9 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
 
       {/* Next visit date */}
       <div>
-        <p className="text-sm font-bold text-[var(--text-primary)]">
+        <p className="text-sm font-medium text-neutral-100">
           {formatPrompt('ui.fieldNextVisit', lang)}{' '}
-          <span className="text-[var(--accent-green-h)] font-mono text-xs">({nextVisitDate})</span>
+          <span className="text-neutral-400 font-mono text-xs">({nextVisitDate})</span>
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {DATE_CHOICES.map((dc) => {
@@ -144,13 +169,13 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
       </div>
 
       {/* Action buttons */}
-      <div className="flex gap-3 pt-1">
+      <div className="flex gap-3 pt-4 border-t border-neutral-800">
         <button
           id="fallback-submit"
           type="button"
           onClick={handleSubmit}
           disabled={!name.trim()}
-          className="min-h-[56px] flex-1 rounded-xl bg-[var(--accent-green)] px-6 py-3 text-lg font-bold text-white hover:bg-[var(--accent-green-h)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] disabled:opacity-40 transition-all"
+          className="h-12 flex-1 rounded-xl bg-neutral-100 px-6 text-sm sm:text-base font-medium text-neutral-900 hover:bg-neutral-200 focus:outline-none focus:ring-2 focus:ring-neutral-400 disabled:opacity-40 transition-all"
         >
           ✓ {formatPrompt('ui.yes', lang)}
         </button>
@@ -158,7 +183,7 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
           id="fallback-cancel"
           type="button"
           onClick={onCancel}
-          className="min-h-[56px] flex-1 rounded-xl border border-[var(--border-muted)] bg-[var(--bg-elevated)] px-6 py-3 text-lg font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] transition-all"
+          className="h-12 flex-1 rounded-xl border border-neutral-700 bg-transparent px-6 text-sm sm:text-base font-medium text-neutral-200 hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-500 transition-all"
         >
           ✗ {formatPrompt('ui.no', lang)}
         </button>

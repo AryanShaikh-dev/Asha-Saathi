@@ -12,10 +12,10 @@ export interface TranscriptViewProps {
 
 export function TranscriptView({ promptText, transcript, lang, canReplay, onReplay }: TranscriptViewProps) {
   return (
-    <section className="surface-card p-5 animate-fade-in">
+    <section className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <p
-          className="text-2xl font-semibold leading-snug text-[var(--text-primary)]"
+          className="text-lg sm:text-xl font-medium leading-snug text-neutral-100"
           aria-live="polite"
           aria-atomic="true"
         >
@@ -27,7 +27,7 @@ export function TranscriptView({ promptText, transcript, lang, canReplay, onRepl
           onClick={onReplay}
           disabled={!canReplay}
           aria-label={formatPrompt('ui.replay', lang)}
-          className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border border-[var(--border-muted)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-green)]/50 transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] disabled:opacity-30"
+          className="min-h-[40px] min-w-[40px] shrink-0 rounded-xl border border-neutral-700 bg-transparent px-3.5 py-2 text-xs sm:text-sm font-medium text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100 transition-all focus:outline-none focus:ring-2 focus:ring-neutral-500 disabled:opacity-30"
         >
           🔊 {formatPrompt('ui.replay', lang)}
         </button>
@@ -35,14 +35,14 @@ export function TranscriptView({ promptText, transcript, lang, canReplay, onRepl
 
       {transcript && (
         <div
-          className="mt-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-3 animate-fade-in"
+          className="mt-3 rounded-xl border border-neutral-800 bg-neutral-900 p-3 animate-fade-in"
           aria-live="polite"
           aria-atomic="true"
         >
-          <span className="block text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+          <span className="block text-xs font-medium uppercase tracking-wide text-neutral-400">
             {formatPrompt('ui.transcriptLabel', lang)}
           </span>
-          <p className="mt-1.5 text-base text-[var(--text-primary)]">{transcript}</p>
+          <p className="mt-1 text-sm text-neutral-100">{transcript}</p>
         </div>
       )}
     </section>

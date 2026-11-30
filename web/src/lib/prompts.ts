@@ -28,6 +28,11 @@ export const PROMPTS = {
     hi: 'कौन सा टीका बाकी है?',
     en: 'Which vaccine is due?',
   },
+  askAge: {
+    mr: 'बाळाचे वय किती महिने आहे?',
+    hi: 'बच्चे की उम्र कितने महीने है?',
+    en: "What is the child's age in months?",
+  },
   askWhichField: {
     mr: 'कोणती माहिती बदलायची आहे?',
     hi: 'कौन सी जानकारी बदलनी है?',
