@@ -65,6 +65,7 @@ class FakeWhisperModel:
         language: Optional[str] = None,
         vad_filter: bool = True,
         condition_on_previous_text: bool = False,
+        **_kwargs: Any,
     ) -> tuple[list[Any], Any]:
         assert vad_filter is True
         assert condition_on_previous_text is False

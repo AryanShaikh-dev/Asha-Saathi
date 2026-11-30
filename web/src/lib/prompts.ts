@@ -253,6 +253,111 @@ export const PROMPTS = {
     hi: 'शोर वाला नमूना',
     en: 'Noisy Speech Sample',
   },
+  'ui.exportCsv': {
+    mr: 'CSV डाउनलोड करा',
+    hi: 'CSV डाउनलोड करें',
+    en: 'Download CSV',
+  },
+  'ui.deleteRecord': {
+    mr: 'हटवा',
+    hi: 'हटाएं',
+    en: 'Delete',
+  },
+  'ui.deleteConfirm': {
+    mr: 'ही नोंद हटवायची आहे का?',
+    hi: 'क्या आप यह रिकॉर्ड हटाना चाहते हैं?',
+    en: 'Delete this record?',
+  },
+  'ui.confirmDelete': {
+    mr: 'होय, हटवा',
+    hi: 'हाँ, हटाएं',
+    en: 'Yes, Delete',
+  },
+  'ui.cancelDelete': {
+    mr: 'रद्द करा',
+    hi: 'रद्द करें',
+    en: 'Cancel',
+  },
+  'ui.offlineBadge': {
+    mr: 'ऑफलाइन जतन केले — ऑनलाइन झाल्यावर सिंक होईल',
+    hi: 'ऑफलाइन सेव किया — ऑनलाइन होने पर सिंक होगा',
+    en: 'Saved offline — will sync when online',
+  },
+  'ui.syncing': {
+    mr: 'सिंक करत आहे...',
+    hi: 'सिंक हो रहा है...',
+    en: 'Syncing...',
+  },
+  'ui.queryMode': {
+    mr: 'प्रश्न विचारा',
+    hi: 'सवाल पूछें',
+    en: 'Ask a Question',
+  },
+  'ui.queryHint': {
+    mr: 'उदा: आजच्या किती भेटी झाल्या?',
+    hi: 'जैसे: आज कितनी विजिट हुईं?',
+    en: 'e.g. How many visits did I do today?',
+  },
+  'ui.queryAnswer': {
+    mr: 'उत्तर',
+    hi: 'जवाब',
+    en: 'Answer',
+  },
+  'ui.viewRecords': {
+    mr: 'सर्व नोंदी पहा',
+    hi: 'सभी रिकॉर्ड देखें',
+    en: 'View All Records',
+  },
+  'ui.backToHome': {
+    mr: 'मुख्य पानावर जा',
+    hi: 'मुख्य पेज पर जाएं',
+    en: 'Back to Home',
+  },
+  'ui.page': {
+    mr: 'पान',
+    hi: 'पेज',
+    en: 'Page',
+  },
+  'ui.prevPage': {
+    mr: 'मागे',
+    hi: 'पीछे',
+    en: 'Previous',
+  },
+  'ui.nextPage': {
+    mr: 'पुढे',
+    hi: 'आगे',
+    en: 'Next',
+  },
+  'ui.loadingRecords': {
+    mr: 'नोंदी लोड करत आहे...',
+    hi: 'रिकॉर्ड लोड हो रहे हैं...',
+    en: 'Loading records...',
+  },
+  'ui.deleteSuccess': {
+    mr: 'नोंद हटवली.',
+    hi: 'रिकॉर्ड हटाया गया।',
+    en: 'Record deleted.',
+  },
+  'error.deleteFailed': {
+    mr: 'नोंद हटवता आली नाही.',
+    hi: 'रिकॉर्ड हटाया नहीं जा सका।',
+    en: 'Could not delete record.',
+  },
+  'error.queryFailed': {
+    mr: 'प्रश्न समजला नाही. कृपया वेगळ्या शब्दांत विचारा.',
+    hi: 'सवाल समझ नहीं आया। कृपया अलग शब्दों में पूछें।',
+    en: 'Could not understand the query. Please try different words.',
+  },
+  'error.appCrash': {
+    mr: 'काहीतरी चुकले. कृपया पृष्ठ रीफ्रेश करा.',
+    hi: 'कुछ गलत हो गया। कृपया पेज रीफ्रेश करें।',
+    en: 'Something went wrong. Please refresh the page.',
+  },
+  'ui.refresh': {
+    mr: 'पुन्हा लोड करा',
+    hi: 'रिफ्रेश करें',
+    en: 'Refresh',
+  },
 } as const;
 
 export type PromptKey = keyof typeof PROMPTS;

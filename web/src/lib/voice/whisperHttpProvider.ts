@@ -19,7 +19,7 @@ export class WhisperHttpProvider implements SttProvider {
 
   constructor(options: WhisperHttpProviderOptions = {}) {
     this.sttUrl = (options.sttUrl ?? process.env.STT_URL ?? 'http://stt:9000').replace(/\/+$/, '');
-    this.timeoutMs = options.timeoutMs ?? 15_000;
+    this.timeoutMs = options.timeoutMs ?? 60_000;
     this.fetchFn = options.fetchFn ?? fetch;
   }
 

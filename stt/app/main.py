@@ -35,7 +35,7 @@ ALLOWED_CONTENT_TYPES = {
 
 def get_settings() -> dict[str, object]:
     return {
-        "model_name": os.getenv("WHISPER_MODEL", "small"),
+        "model_name": os.getenv("WHISPER_MODEL", "large-v3-turbo"),
         "device": os.getenv("WHISPER_DEVICE", "cpu"),
         "compute_type": os.getenv("WHISPER_COMPUTE_TYPE", "int8"),
         "max_audio_mb": int(os.getenv("MAX_AUDIO_MB", "10")),

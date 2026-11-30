@@ -33,6 +33,27 @@ const DATE_CHOICES = [
   { label: 'Sat', value: 'Saturday' },
 ] as const;
 
+function PillButton({
+  active,
+  children,
+  ...rest
+}: { active: boolean; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      {...rest}
+      aria-pressed={active}
+      className={`min-h-[48px] min-w-[56px] rounded-xl border px-4 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] ${
+        active
+          ? 'border-[var(--accent-green)]/50 bg-[var(--accent-green)]/20 text-[var(--accent-green-h)]'
+          : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-muted)]'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: FallbackPickerProps) {
   const base = initialDraft ?? createEmptyDraft();
   const [name, setName] = useState(base.beneficiaryName ?? '');
@@ -56,10 +77,11 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
   return (
     <section
       aria-label="Fallback Picker"
-      className="flex flex-col gap-4 rounded-2xl border border-amber-300 bg-white p-5 shadow-sm"
+      className="glass-card flex flex-col gap-5 p-5 animate-slide-up"
     >
+      {/* Name input */}
       <div>
-        <label htmlFor="fallback-name" className="block text-base font-bold text-slate-900">
+        <label htmlFor="fallback-name" className="block text-sm font-bold text-[var(--text-primary)]">
           {formatPrompt('ui.fieldName', lang)}
         </label>
         <input
@@ -67,100 +89,78 @@ export function FallbackPicker({ initialDraft, lang, onSubmit, onCancel }: Fallb
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 min-h-[56px] w-full rounded-xl border border-slate-300 px-4 text-lg text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[var(--border-muted)] bg-[var(--bg-elevated)] px-4 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-green)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)]"
+          placeholder="e.g. Sunita"
         />
       </div>
 
+      {/* Visit type */}
       <div>
-        <p className="text-base font-bold text-slate-900">
+        <p className="text-sm font-bold text-[var(--text-primary)]">
           {formatPrompt('ui.fieldVisitType', lang)}
         </p>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {VISIT_TYPES.map((vt) => (
-            <button
-              key={vt}
-              type="button"
-              onClick={() => setVisitType(vt)}
-              aria-pressed={visitType === vt}
-              className={`min-h-[56px] rounded-xl border px-3 py-2 text-base font-semibold ${
-                visitType === vt
-                  ? 'border-emerald-700 bg-emerald-700 text-white'
-                  : 'border-slate-300 bg-slate-50 text-slate-900'
-              }`}
-            >
+            <PillButton key={vt} active={visitType === vt} onClick={() => setVisitType(vt)}>
               {formatPrompt(`visitType_${vt}` as PromptKey, lang)}
-            </button>
+            </PillButton>
           ))}
         </div>
       </div>
 
+      {/* Vaccine picker */}
       {visitType === 'vaccination_followup' && (
         <div>
-          <p className="text-base font-bold text-slate-900">
+          <p className="text-sm font-bold text-[var(--text-primary)]">
             {formatPrompt('ui.fieldVaccine', lang)}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {VACCINES.map((vac) => (
-              <button
-                key={vac}
-                type="button"
-                onClick={() => setVaccineDue(vac)}
-                aria-pressed={vaccineDue === vac}
-                className={`min-h-[56px] min-w-[72px] rounded-xl border px-4 py-2 text-base font-semibold ${
-                  vaccineDue === vac
-                    ? 'border-emerald-700 bg-emerald-700 text-white'
-                    : 'border-slate-300 bg-slate-50 text-slate-900'
-                }`}
-              >
+              <PillButton key={vac} active={vaccineDue === vac} onClick={() => setVaccineDue(vac)}>
                 {vac}
-              </button>
+              </PillButton>
             ))}
           </div>
         </div>
       )}
 
+      {/* Next visit date */}
       <div>
-        <p className="text-base font-bold text-slate-900">
-          {formatPrompt('ui.fieldNextVisit', lang)} ({nextVisitDate})
+        <p className="text-sm font-bold text-[var(--text-primary)]">
+          {formatPrompt('ui.fieldNextVisit', lang)}{' '}
+          <span className="text-[var(--accent-green-h)] font-mono text-xs">({nextVisitDate})</span>
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {DATE_CHOICES.map((dc) => {
             const resolved = normalizeNextVisitDate(dc.value, new Date()) ?? nextVisitDate;
             const selected = nextVisitDate === resolved;
             return (
-              <button
-                key={dc.value}
-                type="button"
-                onClick={() => setNextVisitDate(resolved)}
-                aria-pressed={selected}
-                className={`min-h-[56px] min-w-[64px] rounded-xl border px-3 py-2 text-base font-semibold ${
-                  selected
-                    ? 'border-emerald-700 bg-emerald-700 text-white'
-                    : 'border-slate-300 bg-slate-50 text-slate-900'
-                }`}
-              >
+              <PillButton key={dc.value} active={selected} onClick={() => setNextVisitDate(resolved)}>
                 {dc.label}
-              </button>
+              </PillButton>
             );
           })}
         </div>
       </div>
 
-      <div className="flex gap-3 pt-2">
+      {/* Action buttons */}
+      <div className="flex gap-3 pt-1">
         <button
+          id="fallback-submit"
           type="button"
           onClick={handleSubmit}
           disabled={!name.trim()}
-          className="min-h-[56px] flex-1 rounded-xl bg-emerald-700 px-6 py-3 text-lg font-bold text-white disabled:opacity-40"
+          className="min-h-[56px] flex-1 rounded-xl bg-[var(--accent-green)] px-6 py-3 text-lg font-bold text-white hover:bg-[var(--accent-green-h)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] disabled:opacity-40 transition-all"
         >
-          {formatPrompt('ui.yes', lang)}
+          ✓ {formatPrompt('ui.yes', lang)}
         </button>
         <button
+          id="fallback-cancel"
           type="button"
           onClick={onCancel}
-          className="min-h-[56px] flex-1 rounded-xl border border-slate-300 bg-slate-100 px-6 py-3 text-lg font-bold text-slate-900"
+          className="min-h-[56px] flex-1 rounded-xl border border-[var(--border-muted)] bg-[var(--bg-elevated)] px-6 py-3 text-lg font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] transition-all"
         >
-          {formatPrompt('ui.no', lang)}
+          ✗ {formatPrompt('ui.no', lang)}
         </button>
       </div>
     </section>

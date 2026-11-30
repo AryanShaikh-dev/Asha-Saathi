@@ -62,6 +62,7 @@ function tokenize(text: string): string[] {
 }
 
 function extractBeneficiaryName(text: string): string | null {
+  // 1. Latin name + honorific: "Savita tai", "Meena didi"
   const latinHonorific = text.match(/\b([A-Za-z]{2,})\s+(?:tai|ben|bai|ji|didi|mata|devi)\b/i);
   if (latinHonorific?.[1]) {
     const candidate = latinHonorific[1];
@@ -70,24 +71,47 @@ function extractBeneficiaryName(text: string): string | null {
     }
   }
 
+  // 2. Latin possessive: "Savita ke ghar", "Savita ka bachcha"
+  const latinPossessive = text.match(/\b([A-Za-z]{2,})\s+(?:ke|ka|ki|chi|chya|cha)\s+(?:ghar|bachcha|baby|bhet|visit)/i);
+  if (latinPossessive?.[1]) {
+    const candidate = latinPossessive[1];
+    if (!STOP_NAMES.has(candidate.toLowerCase())) {
+      return candidate.charAt(0).toUpperCase() + candidate.slice(1);
+    }
+  }
+
+  // 3. Devanagari name + separated honorific+suffix: "सविता ताईंच्या", "मीना ताईच्या", "सविता ताई"
+  const devanagariSepSuffix = text.match(
+    /([\u0900-\u097F]{2,})\s+(?:ताईंच्या|ताईच्या|बाईंच्या|बाईच्या|ताईंची|ताईची|बाईंची|बाईची|ताईंना|ताईला|बाईला|ताई|बाई|बेन|जी)(?=\s|$|[.,!?])/
+  );
+  if (devanagariSepSuffix?.[1] && !STOP_NAMES.has(devanagariSepSuffix[1])) {
+    return devanagariSepSuffix[1];
+  }
+
+  // 4. Devanagari name directly attached to suffix: "सविताताईंच्या", "मीनाबाई"
   const devanagariAttached = text.match(
-    /([\u0900-\u097F]{2,}?)(?:बाईंच्या|ताईंच्या|बाईंची|ताईंची|ताई|बाई|बेन|जी)(?=\s|$|[.,!?])/
+    /([\u0900-\u097F]{2,})(?:बाईंच्या|ताईंच्या|ताईच्या|बाईच्या|बाईंची|ताईंची|ताई|बाई|बेन|जी)(?=\s|$|[.,!?])/
   );
   if (devanagariAttached?.[1] && !STOP_NAMES.has(devanagariAttached[1])) {
     return devanagariAttached[1];
   }
 
-  const devanagariSeparate = text.match(/([\u0900-\u097F]{2,})\s+(?:ताई|बाई|बेन|जी)(?=\s|$|[.,!?])/);
-  if (devanagariSeparate?.[1] && !STOP_NAMES.has(devanagariSeparate[1])) {
-    return devanagariSeparate[1];
+  // 5. Devanagari possessive: "सविता च्या घरी", "मीना ची भेट"
+  const devanagariPossessive = text.match(
+    /([\u0900-\u097F]{2,})\s+(?:च्या|ची|चा|चे)\s+(?:घरी|घर|भेट|बाळ)/
+  );
+  if (devanagariPossessive?.[1] && !STOP_NAMES.has(devanagariPossessive[1])) {
+    return devanagariPossessive[1];
   }
 
+  // 6. Explicit "naam X" pattern (Latin)
   const explicitLatin = text.match(/\bnaam\s+([A-Za-z]{2,})\b/i);
   if (explicitLatin?.[1] && !STOP_NAMES.has(explicitLatin[1].toLowerCase())) {
     const c = explicitLatin[1];
     return c.charAt(0).toUpperCase() + c.slice(1);
   }
 
+  // 7. Explicit "नाव X" pattern (Devanagari)
   const explicitDevanagari = text.match(/नाव\s+([\u0900-\u097F]{2,})/);
   if (explicitDevanagari?.[1] && !STOP_NAMES.has(explicitDevanagari[1])) {
     return explicitDevanagari[1];

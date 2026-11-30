@@ -16,19 +16,20 @@ const OPTIONS: readonly { value: LanguagePreference; label: string }[] = [
 
 export function LanguageToggle({ value, onChange }: LanguageToggleProps) {
   return (
-    <div role="group" aria-label="Language" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Language" className="flex flex-wrap gap-1.5">
       {OPTIONS.map((opt) => {
         const active = value === opt.value;
         return (
           <button
             key={opt.value}
+            id={`lang-${opt.value}`}
             type="button"
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
-            className={`min-h-[56px] min-w-[56px] rounded-xl border px-4 py-2 text-base font-bold transition focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+            className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 py-1.5 text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--accent-green-h)] ${
               active
-                ? 'border-emerald-700 bg-emerald-700 text-white'
-                : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+                ? 'border-[var(--accent-green)]/50 bg-[var(--accent-green)]/20 text-[var(--accent-green-h)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-muted)]'
             }`}
           >
             {opt.label}

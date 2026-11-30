@@ -45,13 +45,16 @@ describe('/api/extract and /api/health integration (IT-API-04, IT-API-15)', () =
     const okRes = await okHandler();
     const okBody = await okRes.json();
     expect(okRes.status).toBe(200);
-    expect(okBody).toEqual({
+    expect(okBody).toMatchObject({
       status: 'ok',
       web: 'ok',
       db: 'ok',
       stt: 'ok',
       llm: 'disabled',
     });
+    expect(typeof okBody.uptime).toBe('number');
+    expect(typeof okBody.version).toBe('string');
+    expect(typeof okBody.timestamp).toBe('string');
 
     const downFetch: typeof fetch = async () => {
       throw new Error('ECONNREFUSED');
@@ -66,7 +69,7 @@ describe('/api/extract and /api/health integration (IT-API-04, IT-API-15)', () =
     const downRes = await downHandler();
     const downBody = await downRes.json();
     expect(downRes.status).toBe(503);
-    expect(downBody).toEqual({
+    expect(downBody).toMatchObject({
       status: 'degraded',
       web: 'ok',
       db: 'ok',

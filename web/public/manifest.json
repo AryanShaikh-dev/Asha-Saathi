@@ -1,0 +1,27 @@
+{
+  "name": "Asha Saathi — आशा साथी",
+  "short_name": "Asha Saathi",
+  "description": "Voice-first health visit assistant for ASHA workers",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "orientation": "portrait-primary",
+  "lang": "mr",
+  "categories": ["health", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "नवीन भेट",
+      "short_name": "नवीन भेट",
+      "description": "नवीन गृहभेट नोंद करा",
+      "url": "/"
+    }
+  ]
+}

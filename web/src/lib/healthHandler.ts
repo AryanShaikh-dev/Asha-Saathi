@@ -58,6 +58,9 @@ export function createHealthGetHandler(options: HealthHandlerOptions = {}) {
         db: dbStatus,
         stt: sttStatus,
         llm: llmStatus,
+        uptime: Math.floor(process.uptime()),
+        version: process.env.npm_package_version ?? '0.1.0',
+        timestamp: new Date().toISOString(),
       },
       { status: healthy ? 200 : 503 }
     );

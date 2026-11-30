@@ -14,18 +14,28 @@ export function MicButton({ isRecording, disabled = false, lang, onClick }: MicB
 
   return (
     <button
+      id="mic-btn"
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
       aria-pressed={isRecording}
-      className={`min-h-[72px] min-w-[72px] rounded-full px-8 py-4 text-xl font-bold text-white shadow-lg transition focus:outline-none focus:ring-4 focus:ring-offset-2 disabled:opacity-50 ${
-        isRecording
-          ? 'bg-red-600 hover:bg-red-700 focus:ring-red-400'
-          : 'bg-emerald-700 hover:bg-emerald-800 focus:ring-emerald-400'
-      }`}
+      className={`
+        relative min-h-[80px] min-w-[80px] rounded-full px-10 py-5
+        text-lg font-bold text-white
+        transition-all duration-200
+        focus:outline-none focus:ring-4 focus:ring-offset-2 focus:ring-offset-[var(--bg-base)]
+        disabled:opacity-40 disabled:cursor-not-allowed
+        ${isRecording
+          ? 'bg-[var(--accent-red)] hover:bg-[var(--accent-red-h)] focus:ring-[var(--accent-red)]/50 mic-pulse'
+          : 'bg-[var(--accent-green)] hover:bg-[var(--accent-green-h)] focus:ring-[var(--accent-green)]/50 shadow-[0_0_20px_rgba(46,160,67,0.3)]'
+        }
+      `}
     >
-      {label}
+      <span className="relative z-10 flex items-center gap-2">
+        <span aria-hidden="true">{isRecording ? '⏹' : '🎤'}</span>
+        {label}
+      </span>
     </button>
   );
 }

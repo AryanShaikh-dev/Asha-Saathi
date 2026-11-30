@@ -27,9 +27,14 @@ export function QuestionCard({ field, lang }: QuestionCardProps) {
   return (
     <section
       aria-live="polite"
-      className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-sm"
+      className="glass-card border-[var(--accent-amber)]/30 bg-[var(--accent-amber)]/5 p-5 animate-slide-up"
     >
-      <p className="text-xl font-bold text-amber-950">{formatPrompt(questionKey(field), lang)}</p>
+      <div className="flex items-center gap-2">
+        <span className="text-2xl" aria-hidden="true">❓</span>
+        <p className="text-xl font-bold text-[var(--accent-amber)]">
+          {formatPrompt(questionKey(field), lang)}
+        </p>
+      </div>
     </section>
   );
 }

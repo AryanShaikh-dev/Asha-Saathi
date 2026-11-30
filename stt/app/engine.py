@@ -42,13 +42,15 @@ def compute_confidence(segments: list[SegmentInfo], text: str) -> float:
 
 
 def convert_to_wav_16k_mono(input_path: str, output_path: str) -> None:
-    """Convert any supported audio file to 16 kHz mono PCM WAV using ffmpeg."""
+    """Convert any supported audio file to 16 kHz mono PCM WAV with noise/level normalization."""
     cmd = [
         "ffmpeg",
         "-y",
         "-nostdin",
         "-i",
         input_path,
+        "-af",
+        "highpass=f=80,dynaudnorm",
         "-ar",
         "16000",
         "-ac",
@@ -87,12 +89,39 @@ def get_wav_duration_seconds(wav_path: str) -> float:
         raise BadAudioError("Corrupt WAV output") from exc
 
 
+INITIAL_PROMPTS: dict[Optional[str], str] = {
+    "mr": (
+        "आशा साथी आरोग्य भेट नोंद. आज सविता ताई, मीना ताई, सुनीता ताईंच्या घरी भेट दिली. "
+        "बाळ तीन महिने, सहा महिने आहे. लसीकरण बाकी आहे. गरोदर तपासणी, नवजात बालक. "
+        "पुढची भेट सोमवारी, मंगळवारी, बुधवारी, गुरुवारी, शुक्रवारी, शनिवारी, उद्या. "
+        "पेंटाव्हॅलेंट, बीसीजी, पोलिओ, ताप, खोकला."
+    ),
+    "hi": (
+        "आशा साथी स्वास्थ्य विजिट। आज सविता ताई, मीना दीदी के घर गई। "
+        "बच्चा तीन महीने, छह महीने का है। टीकाकरण, गर्भवती जांच, नवजात शिशु। "
+        "अगली विजिट सोमवार, मंगलवार, बुधवार, गुरुवार, शुक्रवार, कल। "
+        "पेंटावेलेंट, बीसीजी, पोलियो, बुखार।"
+    ),
+    "en": (
+        "ASHA Saathi health visit. Visited Savita tai, Meena didi today. "
+        "Baby is 3 months, 6 months old. Vaccination followup, pregnancy checkup, newborn visit. "
+        "Next visit Monday, Tuesday, Wednesday, Thursday, Friday, tomorrow. "
+        "Pentavalent, BCG, OPV, fever."
+    ),
+    None: (
+        "आशा साथी भेट. आज सविता ताई, मीना ताईंच्या घरी भेट दिली. बाळ महिने आहे. "
+        "लसीकरण, गरोदर तपासणी, पुढची भेट सोमवारी, मंगळवारी, उद्या. "
+        "Savita tai, vaccination followup, next visit Tuesday."
+    ),
+}
+
+
 class SpeechEngine:
     """Wrapper around faster-whisper loaded once at startup."""
 
     def __init__(
         self,
-        model_name: str = "small",
+        model_name: str = "large-v3-turbo",
         device: str = "cpu",
         compute_type: str = "int8",
     ) -> None:
@@ -114,6 +143,7 @@ class SpeechEngine:
             self.model_name,
             device=self.device,
             compute_type=self.compute_type,
+            cpu_threads=4,
         )
 
     def transcribe(
@@ -126,10 +156,17 @@ class SpeechEngine:
             raise SttUnavailableError("Speech model is not loaded")
 
         try:
+            prompt = INITIAL_PROMPTS.get(language_hint, INITIAL_PROMPTS[None])
             raw_segments, info = self._model.transcribe(
                 wav_path,
                 language=language_hint if language_hint else None,
+                initial_prompt=prompt,
+                beam_size=2,
+                temperature=0.0,
+                repetition_penalty=1.15,
+                no_repeat_ngram_size=3,
                 vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 400, "speech_pad_ms": 200},
                 condition_on_previous_text=False,
             )
             segments: list[SegmentInfo] = []

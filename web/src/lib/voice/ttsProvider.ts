@@ -45,16 +45,30 @@ export class BrowserSpeechTtsProvider implements TtsProvider {
     window.speechSynthesis.cancel();
 
     return new Promise<void>((resolve) => {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = LANG_BCP47[lang];
-      const voices = window.speechSynthesis.getVoices();
-      const selected = pickVoice(voices, lang);
-      if (selected) {
-        utterance.voice = selected;
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timeoutMs = Math.min(Math.max(text.length * 120, 3000), 12000);
+      const timer = setTimeout(done, timeoutMs);
+
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = LANG_BCP47[lang];
+        const voices = window.speechSynthesis.getVoices();
+        const selected = pickVoice(voices, lang);
+        if (selected) {
+          utterance.voice = selected;
+        }
+        utterance.onend = done;
+        utterance.onerror = done;
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        done();
       }
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve();
-      window.speechSynthesis.speak(utterance);
     });
   }
 
